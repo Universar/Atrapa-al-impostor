@@ -1524,15 +1524,17 @@
                 throw new TypeError('No se pudo generar un código corto válido.');
             }
 
-            let pairValue = selectedWordPairIndex;
+            const pairSpace = 26 ** 3;
+            const pairValue = (selectedWordPairIndex * 1373 + 719) % pairSpace;
             let letters = '';
             for (let index = 0; index < 3; index++) {
                 const place = 26 ** (2 - index);
                 letters += 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[Math.floor(pairValue / place) % 26];
             }
 
-            const numbers = `${players.length - 3}${player.id - 1}${player.isImpostor ? 1 : 0}`;
-            return `${letters}${numbers}`;
+            const playerValue = (players.length - 3) * 20 + (player.id - 1) * 2 + (player.isImpostor ? 1 : 0);
+            const numberValue = (playerValue * 173 + 419) % 1000;
+            return `${letters}${String(numberValue).padStart(3, '0')}`;
         }
 
         function decodeGameCode(code) {
@@ -1542,24 +1544,49 @@
             }
 
             const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-            const pairIndex = letters.indexOf(normalizedCode[0]) * 26 * 26
+            const pairValue = letters.indexOf(normalizedCode[0]) * 26 * 26
                 + letters.indexOf(normalizedCode[1]) * 26
                 + letters.indexOf(normalizedCode[2]);
-            const playerCount = Number(normalizedCode[3]) + 3;
-            const playerNumber = Number(normalizedCode[4]) + 1;
-            const isImpostor = normalizedCode[5] === '1';
-            if (pairIndex >= wordPairs.length || playerCount < 3 || playerCount > 10
-                || playerNumber < 1 || playerNumber > playerCount
-                || !['0', '1'].includes(normalizedCode[5])) {
-                throw new TypeError('El código no contiene una tarjeta válida.');
+            const pairIndex = ((pairValue - 719) * 2189) % (26 ** 3);
+            const normalizedPairIndex = pairIndex >= 0 ? pairIndex : pairIndex + (26 ** 3);
+
+            const numberValue = Number(normalizedCode.slice(3));
+            const playerValue = ((numberValue - 419) * 237) % 1000;
+            const normalizedPlayerValue = playerValue >= 0 ? playerValue : playerValue + 1000;
+            const playerCountIndex = Math.floor(normalizedPlayerValue / 20);
+            const playerIndex = Math.floor((normalizedPlayerValue % 20) / 2);
+            const isImpostor = normalizedPlayerValue % 2 === 1;
+            const playerCount = playerCountIndex + 3;
+            const playerNumber = playerIndex + 1;
+            if (normalizedPairIndex < wordPairs.length && normalizedPlayerValue < 160
+                && playerCount >= 3 && playerCount <= 10
+                && playerNumber >= 1 && playerNumber <= playerCount) {
+                return {
+                    pair: wordPairs[normalizedPairIndex],
+                    playerCount,
+                    playerNumber,
+                    isImpostor
+                };
             }
 
-            return {
-                pair: wordPairs[pairIndex],
-                playerCount,
-                playerNumber,
-                isImpostor
-            };
+            const legacyPairIndex = letters.indexOf(normalizedCode[0]) * 26 * 26
+                + letters.indexOf(normalizedCode[1]) * 26
+                + letters.indexOf(normalizedCode[2]);
+            const legacyPlayerCount = Number(normalizedCode[3]) + 3;
+            const legacyPlayerNumber = Number(normalizedCode[4]) + 1;
+            const legacyIsImpostor = normalizedCode[5] === '1';
+            if (legacyPairIndex < wordPairs.length && legacyPlayerCount >= 3 && legacyPlayerCount <= 10
+                && legacyPlayerNumber >= 1 && legacyPlayerNumber <= legacyPlayerCount
+                && ['0', '1'].includes(normalizedCode[5])) {
+                return {
+                    pair: wordPairs[legacyPairIndex],
+                    playerCount: legacyPlayerCount,
+                    playerNumber: legacyPlayerNumber,
+                    isImpostor: legacyIsImpostor
+                };
+            }
+
+            throw new TypeError('El código no contiene una tarjeta válida.');
         }
 
         function shareGameCode() {
