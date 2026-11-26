@@ -748,27 +748,23 @@
 
         <section class="join-panel" id="joinPanel">
             <h2>Unirse desde otra instancia</h2>
-            <p>Introduce el código compartido y el número de jugador para consultar tu palabra y rol.</p>
+            <p>Introduce el código del turno para consultar la tarjeta del jugador al que está asociado.</p>
             <div class="input-group">
                 <label class="field" for="joinCode">
-                    <span>Código del juego</span>
-                    <input type="text" id="joinCode" autocomplete="off" spellcheck="false">
+                    <span>Código del turno</span>
+                    <input type="text" id="joinCode" maxlength="40" autocomplete="off" spellcheck="false">
                 </label>
-                <label class="field" for="joinPlayerNumber">
-                    <span>Tu número de jugador</span>
-                    <input type="number" id="joinPlayerNumber" min="1" max="10" step="1" value="1">
-                </label>
-                <button id="joinGame" type="button">Ver mi tarjeta</button>
+                <button id="joinGame" type="button">Ver tarjeta del turno</button>
             </div>
             <p id="joinStatus" role="status" aria-live="polite"></p>
         </section>
 
         <section class="share-panel hidden" id="sharePanel">
             <p id="hostGameInfo" aria-live="polite"></p>
-            <p id="shareStatus" role="status" aria-live="polite">Puedes revelar cartas aquí o compartir un código para las otras instancias.</p>
-            <button id="shareCode" type="button">Compartir código</button>
+            <p id="shareStatus" role="status" aria-live="polite">En cada turno, elige compartir el código o revelar la tarjeta.</p>
+            <button id="shareCode" type="button">Compartir código del turno</button>
             <label class="field hidden" id="gameCodeField" for="gameCode">
-                <span>Código del juego (cópialo y envíalo a los jugadores)</span>
+                <span>Código de este turno (cópialo y envíalo al jugador indicado)</span>
                 <textarea id="gameCode" readonly rows="3"></textarea>
             </label>
         </section>
@@ -1313,8 +1309,10 @@
         let timeLeft = 180;
         let gameStarted = false;
         let selectedWordPair = null;
+        let selectedWordPairIndex = -1;
         let gameId = '';
-        let sharingMode = null;
+        let gameIdBytes = null;
+        let turnSharingMode = null;
 
         const playerCountInput = document.getElementById('playerCount');
         const impostorCountInput = document.getElementById('impostorCount');
@@ -1335,7 +1333,6 @@
         const wordHistoryStatus = document.getElementById('wordHistoryStatus');
         const joinPanel = document.getElementById('joinPanel');
         const joinCodeInput = document.getElementById('joinCode');
-        const joinPlayerNumberInput = document.getElementById('joinPlayerNumber');
         const joinGameButton = document.getElementById('joinGame');
         const joinStatus = document.getElementById('joinStatus');
         const sharePanel = document.getElementById('sharePanel');
@@ -1442,12 +1439,21 @@
                 return;
             }
 
+            try {
+                gameIdBytes = createRandomBytes(8);
+            } catch (error) {
+                console.error('No se pudo crear un identificador aleatorio para la partida.', error);
+                alert('Este navegador no permite crear un código aleatorio seguro para la partida.');
+                return;
+            }
+
             selectedWordPair = availableWordPairs[Math.floor(Math.random() * availableWordPairs.length)];
+            selectedWordPairIndex = wordPairs.indexOf(selectedWordPair);
             usedWordPairKeys.add(getWordPairKey(selectedWordPair));
             if (!saveUsedWordPairKeys(usedWordPairKeys)) return;
             wordHistoryStatus.textContent = `Pares usados en este navegador: ${usedWordPairKeys.size}/${wordPairs.length}.`;
-            gameId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`.toUpperCase();
-            sharingMode = null;
+            gameId = bytesToHex(gameIdBytes);
+            turnSharingMode = null;
 
             clearInterval(timerInterval);
             timerInterval = null;
@@ -1463,7 +1469,7 @@
             gameCodeInput.value = '';
             playersSection.classList.remove('hidden');
             shareCodeButton.disabled = false;
-            shareStatus.textContent = 'Puedes revelar cartas aquí o compartir un código para las otras instancias.';
+            shareStatus.textContent = 'En este turno, elige compartir el código o revelar la tarjeta.';
             timerSection.classList.remove('hidden');
             floatingControls.classList.remove('hidden');
             turnIndicator.classList.remove('hidden');
@@ -1496,98 +1502,90 @@
             updateTurnIndicator();
         }
 
-        function encodeGameCode(payload) {
-            const bytes = new TextEncoder().encode(JSON.stringify(payload));
+        function createRandomBytes(length) {
+            if (!window.crypto || !window.crypto.getRandomValues) {
+                throw new Error('La generación aleatoria no está disponible.');
+            }
+
+            return window.crypto.getRandomValues(new Uint8Array(length));
+        }
+
+        function bytesToHex(bytes) {
+            return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('').toUpperCase();
+        }
+
+        function encodeGameCode() {
+            const player = players[currentTurn];
+            const bytes = new Uint8Array(22);
+            bytes[0] = 1;
+            bytes.set(gameIdBytes, 1);
+            bytes.set(createRandomBytes(8), 9);
+            bytes[17] = (selectedWordPairIndex >> 8) & 0xff;
+            bytes[18] = selectedWordPairIndex & 0xff;
+            bytes[19] = players.length;
+            bytes[20] = player.id;
+            bytes[21] = player.isImpostor ? 1 : 0;
+
             let binary = '';
-            bytes.forEach(byte => {
-                binary += String.fromCharCode(byte);
-            });
+            bytes.forEach(byte => binary += String.fromCharCode(byte));
             return `IMP2-${btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '')}`;
         }
 
         function decodeGameCode(code) {
             const normalizedCode = code.trim();
             if (!normalizedCode.startsWith('IMP2-')) {
-                throw new TypeError('El código no tiene un formato válido.');
+                throw new TypeError('El código del turno no tiene un formato válido.');
             }
 
             const encodedPayload = normalizedCode.slice(5).replace(/-/g, '+').replace(/_/g, '/');
-            if (!encodedPayload || encodedPayload.length > 4096) {
-                throw new TypeError('El código está vacío o supera el tamaño permitido.');
+            if (encodedPayload.length !== 30) {
+                throw new TypeError('El código está incompleto o no corresponde a un turno válido.');
             }
 
-            const paddedPayload = encodedPayload.padEnd(Math.ceil(encodedPayload.length / 4) * 4, '=');
+            const paddedPayload = encodedPayload.padEnd(32, '=');
             const binary = atob(paddedPayload);
             const bytes = Uint8Array.from(binary, character => character.charCodeAt(0));
-            const payload = JSON.parse(new TextDecoder().decode(bytes));
-            const validImpostors = payload && Array.isArray(payload.impostors)
-                && payload.impostors.every(id => Number.isInteger(id) && id >= 1 && id <= payload.count)
-                && new Set(payload.impostors).size === payload.impostors.length;
-
-            if (!payload || payload.v !== 1 || typeof payload.id !== 'string' || !payload.id
-                || !Number.isInteger(payload.count) || payload.count < 3 || payload.count > 10
-                || !payload.pair || typeof payload.pair.normal !== 'string' || !payload.pair.normal
-                || typeof payload.pair.impostor !== 'string' || !payload.pair.impostor
-                || !validImpostors || payload.impostors.length < 1 || payload.impostors.length >= payload.count
-                || !Number.isInteger(payload.turn) || payload.turn < 1 || payload.turn > payload.count
-                || typeof payload.complete !== 'boolean') {
-                throw new TypeError('El código no contiene una partida válida.');
+            if (bytes.length !== 22 || bytes[0] !== 1) {
+                throw new TypeError('El código del turno no es válido.');
             }
 
-            return payload;
-        }
+            const gameIdFromCode = bytesToHex(bytes.slice(1, 9));
+            const pairIndex = (bytes[17] << 8) | bytes[18];
+            const playerCount = bytes[19];
+            const playerNumber = bytes[20];
+            const isImpostor = bytes[21] === 1;
+            if (pairIndex >= wordPairs.length || playerCount < 3 || playerCount > 10
+                || playerNumber < 1 || playerNumber > playerCount || bytes[21] > 1) {
+                throw new TypeError('El código no contiene una tarjeta válida.');
+            }
 
-        function getGameCodePayload() {
             return {
-                v: 1,
-                id: gameId,
-                count: players.length,
-                pair: selectedWordPair,
-                impostors: players.filter(player => player.isImpostor).map(player => player.id),
-                turn: currentTurn + 1,
-                complete: players.every(player => player.isLocked)
+                id: gameIdFromCode,
+                pair: wordPairs[pairIndex],
+                playerCount,
+                playerNumber,
+                isImpostor
             };
         }
 
         function shareGameCode() {
-            if (!gameStarted || sharingMode === 'cards') return;
+            if (!gameStarted || turnSharingMode === 'cards') return;
 
-            sharingMode = 'code';
-            playersSection.classList.add('hidden');
+            turnSharingMode = 'code';
+            document.getElementById(`player-${players[currentTurn].id}`).classList.add('hidden');
             gameCodeField.classList.remove('hidden');
             shareCodeButton.disabled = true;
-            shareStatus.textContent = 'Las cartas de esta instancia están bloqueadas. El código se actualiza al avanzar el turno; vuelve a compartirlo para transmitir el turno más reciente.';
-            refreshSharedCode();
-        }
-
-        function refreshSharedCode() {
-            if (sharingMode === 'code') {
-                gameCodeInput.value = encodeGameCode(getGameCodePayload());
-            }
+            shareStatus.textContent = `Código generado para el jugador ${players[currentTurn].id}. Al pasar al siguiente turno podrás elegir de nuevo.`;
+            gameCodeInput.value = encodeGameCode();
         }
 
         function joinGame() {
-            const playerNumber = Number(joinPlayerNumberInput.value);
-            if (!Number.isInteger(playerNumber) || playerNumber < 1 || playerNumber > 10) {
-                joinStatus.textContent = 'Introduce un número de jugador válido.';
-                joinPlayerNumberInput.focus();
-                return;
-            }
-
             try {
                 const payload = decodeGameCode(joinCodeInput.value);
-                if (playerNumber > payload.count) {
-                    joinStatus.textContent = `Esta partida tiene ${payload.count} jugadores. Elige un número entre 1 y ${payload.count}.`;
-                    joinPlayerNumberInput.focus();
-                    return;
-                }
-
-                remotePlayerLabel.textContent = `Jugador ${playerNumber}`;
-                remoteGameInfo.textContent = `Juego ${payload.id} · Turno del jugador ${payload.turn}${payload.complete ? ' · Partida lista para debatir' : ''}`;
-                remoteWord.textContent = payload.impostors.includes(playerNumber)
-                    ? payload.pair.impostor
-                    : payload.pair.normal;
-                remoteRole.textContent = payload.impostors.includes(playerNumber)
+                remotePlayerLabel.textContent = `Jugador ${payload.playerNumber}`;
+                remoteGameInfo.textContent = `Juego ${payload.id} · Turno del jugador ${payload.playerNumber} de ${payload.playerCount}`;
+                remoteWord.textContent = payload.isImpostor ? payload.pair.impostor : payload.pair.normal;
+                remoteRole.textContent = payload.isImpostor
                     ? '¡Eres impostor!'
                     : 'Eres jugador normal';
                 document.querySelector('.setup-section').classList.add('hidden');
@@ -1647,16 +1645,16 @@
 
         function flipCard(playerId) {
             if (!gameStarted) return;
-            if (sharingMode === 'code') return;
+            if (turnSharingMode === 'code') return;
 
             const playerIndex = players.findIndex(player => player.id === playerId);
             const player = players[playerIndex];
             if (playerIndex !== currentTurn || player.isLocked || player.cardFlipped) return;
-            if (sharingMode !== 'cards') {
-                sharingMode = 'cards';
+            if (turnSharingMode !== 'cards') {
+                turnSharingMode = 'cards';
                 shareCodeButton.disabled = true;
                 gameCodeField.classList.add('hidden');
-                shareStatus.textContent = 'Se revelaron cartas en esta instancia; compartir el código está bloqueado para esta partida.';
+                shareStatus.textContent = `Tarjeta del jugador ${player.id} revelada aquí. Podrás volver a elegir en el siguiente turno.`;
             }
 
             const playerCard = document.getElementById(`player-${playerId}`);
@@ -1697,7 +1695,6 @@
             currentWord.textContent = 'Turno completado';
 
             if (players.every(player => player.isLocked)) {
-                refreshSharedCode();
                 updateTurnIndicator();
                 return;
             }
@@ -1710,8 +1707,19 @@
                 }
             }
 
-            refreshSharedCode();
+            resetTurnSharingChoice();
             updateTurnIndicator();
+        }
+
+        function resetTurnSharingChoice() {
+            turnSharingMode = null;
+            document.querySelectorAll('.player-card').forEach(card => {
+                card.classList.remove('hidden');
+            });
+            gameCodeField.classList.add('hidden');
+            gameCodeInput.value = '';
+            shareCodeButton.disabled = false;
+            shareStatus.textContent = 'En este turno, elige compartir el código o revelar la tarjeta.';
         }
 
         function updateTurnIndicator() {
@@ -1753,7 +1761,7 @@
             timerInterval = null;
             startTimerButton.textContent = 'Iniciar cronómetro';
 
-            if (sharingMode === 'code') {
+            if (turnSharingMode === 'code') {
                 playersSection.classList.add('hidden');
                 alert(`${timedOut ? '¡Tiempo agotado! ' : ''}La partida terminó.`);
             } else {
