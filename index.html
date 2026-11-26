@@ -265,33 +265,401 @@
             margin-top: 10px;
         }
 
-        @media (max-width: 768px) {
-            .players-section {
-                grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-            }
-            
-            h1 {
-                font-size: 2rem;
-            }
-            
-            #timer {
-                font-size: 2.5rem;
-            }
-            
-            .floating-controls {
-                flex-direction: column;
-                align-items: center;
-            }
-            
-            .floating-controls button {
-                width: 90%;
-                max-width: 300px;
-            }
-            
+        :root {
+            color-scheme: dark;
+            --bg: #080b18;
+            --panel: rgba(18, 24, 47, 0.82);
+            --panel-border: rgba(126, 245, 255, 0.2);
+            --cyan: #62f5ff;
+            --violet: #ad7aff;
+            --pink: #ff5ec4;
+            --muted: #a8b2d1;
+            --glow: 0 0 28px rgba(98, 245, 255, 0.16);
+        }
+
+        body {
+            min-height: 100vh;
+            padding: 36px 20px 120px;
+            color: #f5f7ff;
+            background:
+                radial-gradient(ellipse at 12% 8%, rgba(80, 51, 166, 0.3), transparent 38%),
+                radial-gradient(ellipse at 88% 18%, rgba(0, 187, 208, 0.17), transparent 34%),
+                var(--bg);
+        }
+
+        body::before {
+            position: fixed;
+            z-index: -1;
+            inset: 0;
+            background-image: linear-gradient(rgba(133, 153, 205, 0.035) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(133, 153, 205, 0.035) 1px, transparent 1px);
+            background-size: 42px 42px;
+            content: "";
+            mask-image: linear-gradient(to bottom, black, transparent 90%);
+            pointer-events: none;
+        }
+
+        .container {
+            max-width: 1080px;
+        }
+
+        header {
+            margin-bottom: 32px;
+            animation: rise-in 650ms ease both;
+        }
+
+        h1 {
+            margin-bottom: 8px;
+            color: #fff;
+            font-size: clamp(2.25rem, 6vw, 4rem);
+            letter-spacing: -0.045em;
+            text-shadow: 0 0 24px rgba(98, 245, 255, 0.34);
+        }
+
+        .subtitle {
+            color: var(--muted);
+            font-size: 1.05rem;
+        }
+
+        .history-status {
+            margin-top: 14px;
+            color: var(--muted);
+            font-size: 0.88rem;
+        }
+
+        .history-controls {
+            display: flex;
+            justify-content: center;
+            margin-top: 14px;
+        }
+
+        #resetWordHistory {
+            border-color: rgba(173, 122, 255, 0.38);
+            background: rgba(98, 65, 155, 0.42);
+            font-size: 0.9rem;
+        }
+
+        .setup-section,
+        .timer-section,
+        .turn-indicator {
+            border: 1px solid var(--panel-border);
+            border-radius: 20px;
+            background: var(--panel);
+            box-shadow: var(--glow), 0 18px 48px rgba(0, 0, 0, 0.24);
+            backdrop-filter: blur(16px);
+        }
+
+        .setup-section {
+            margin-bottom: 24px;
+            padding: 24px;
+        }
+
+        .input-group {
+            gap: 18px;
+            margin: 0;
+        }
+
+        .field {
+            display: grid;
+            gap: 8px;
+            color: var(--muted);
+            font-size: 0.88rem;
+            font-weight: 600;
+            text-align: left;
+        }
+
+        input {
+            width: 140px;
+            min-height: 48px;
+            border: 1px solid rgba(148, 166, 216, 0.28);
+            border-radius: 12px;
+            outline: none;
+            background: rgba(5, 9, 24, 0.75);
+            color: #fff;
+            transition: border-color 180ms ease, box-shadow 180ms ease;
+        }
+
+        input:focus-visible {
+            border-color: var(--cyan);
+            box-shadow: 0 0 0 3px rgba(98, 245, 255, 0.16);
+        }
+
+        button {
+            min-height: 46px;
+            border: 1px solid rgba(98, 245, 255, 0.35);
+            border-radius: 12px;
+            background: linear-gradient(135deg, #176b83, #5942a5);
+            box-shadow: 0 6px 20px rgba(48, 132, 179, 0.18);
+            transition: transform 180ms ease, filter 180ms ease, box-shadow 180ms ease;
+        }
+
+        button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            filter: brightness(1.16);
+            box-shadow: 0 8px 26px rgba(98, 245, 255, 0.2);
+        }
+
+        button:focus-visible,
+        .card:focus-visible {
+            outline: 3px solid var(--cyan);
+            outline-offset: 3px;
+        }
+
+        button:disabled {
+            border-color: rgba(148, 166, 216, 0.16);
+            background: #252b40;
+            color: #8d96b0;
+            box-shadow: none;
+        }
+
+        .timer-section {
+            margin-bottom: 22px;
+            padding: 24px;
+            animation: rise-in 450ms ease both;
+        }
+
+        #timer {
+            margin-bottom: 16px;
+            padding: 8px 20px;
+            background: transparent;
+            color: var(--cyan);
+            font-size: clamp(3rem, 9vw, 4.75rem);
+            font-variant-numeric: tabular-nums;
+            letter-spacing: 0.06em;
+            text-shadow: 0 0 28px rgba(98, 245, 255, 0.42);
+            box-shadow: none;
+        }
+
+        #timer.is-low {
+            color: var(--pink);
+            text-shadow: 0 0 28px rgba(255, 94, 196, 0.6);
+            animation: pulse 800ms ease-in-out infinite alternate;
+        }
+
+        .timer-controls {
+            flex-wrap: wrap;
+        }
+
+        .timer-controls button {
+            min-width: 170px;
+        }
+
+        #resetTimer {
+            border-color: rgba(173, 122, 255, 0.38);
+            background: rgba(98, 65, 155, 0.42);
+        }
+
+        .turn-indicator {
+            margin-bottom: 22px;
+            padding: 14px 18px;
+            color: var(--muted);
+            font-size: 1rem;
+        }
+
+        #currentPlayerNumber {
+            color: var(--cyan);
+            font-weight: 800;
+        }
+
+        .players-section {
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+            gap: 18px;
+        }
+
+        .player-card {
+            padding: 18px;
+            border: 1px solid rgba(148, 166, 216, 0.16);
+            border-radius: 18px;
+            background: linear-gradient(150deg, rgba(29, 38, 70, 0.9), rgba(13, 18, 38, 0.92));
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
+            transition: transform 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
+            animation: rise-in 420ms ease both;
+        }
+
+        .player-card:hover {
+            transform: translateY(-3px);
+        }
+
+        .player-card.current-turn {
+            border-color: var(--cyan);
+            box-shadow: 0 0 0 1px rgba(98, 245, 255, 0.32), 0 0 26px rgba(98, 245, 255, 0.16);
+        }
+
+        .player-number {
+            margin-bottom: 14px;
+            color: #e8ebff;
+            font-size: 1.1rem;
+        }
+
+        .card {
+            display: block;
+            height: 145px;
+            margin-bottom: 12px;
+            padding: 0;
+            border: 0;
+            background: transparent;
+            box-shadow: none;
+            perspective: 1000px;
+        }
+
+        .card:hover:not(:disabled) {
+            transform: none;
+            filter: none;
+            box-shadow: none;
+        }
+
+        .card-inner {
+            display: block;
+            transition: transform 550ms cubic-bezier(0.2, 0.75, 0.25, 1);
+        }
+
+        .card-front,
+        .card-back {
+            border: 1px solid rgba(98, 245, 255, 0.28);
+            border-radius: 14px;
+            box-shadow: inset 0 0 30px rgba(98, 245, 255, 0.045);
+        }
+
+        .card-front {
+            background:
+                radial-gradient(circle at center, rgba(98, 245, 255, 0.12), transparent 65%),
+                linear-gradient(145deg, #17234a, #11172e);
+            color: var(--cyan);
+            font-size: 3rem;
+        }
+
+        .card-back {
+            border-color: rgba(173, 122, 255, 0.42);
+            background: linear-gradient(145deg, #27224b, #171d3a);
+            color: #fff;
+            font-size: 1.2rem;
+            text-shadow: 0 0 16px rgba(173, 122, 255, 0.3);
+        }
+
+        .card:disabled {
+            cursor: not-allowed;
+            opacity: 0.64;
+        }
+
+        .player-word {
+            min-height: 28px;
+            margin: 0;
+            color: var(--muted);
+            font-size: 0.9rem;
+        }
+
+        .player-card.current-turn .player-word {
+            color: var(--cyan);
+        }
+
+        .impostor-message {
+            color: var(--pink);
+            font-size: 0.95rem;
+        }
+
+        .floating-controls {
+            bottom: 0;
+            gap: 12px;
+            padding: 14px 20px max(14px, env(safe-area-inset-bottom));
+            border-top: 1px solid rgba(98, 245, 255, 0.2);
+            background: rgba(8, 11, 24, 0.88);
+            box-shadow: 0 -12px 36px rgba(0, 0, 0, 0.24);
+        }
+
+        .floating-controls button {
+            min-width: 190px;
+        }
+
+        #nextTurn {
+            background: linear-gradient(135deg, #176b83, #5942a5);
+        }
+
+        #endGame {
+            border-color: rgba(255, 94, 196, 0.35);
+            background: rgba(133, 42, 91, 0.76);
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        @keyframes rise-in {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes pulse {
+            from { opacity: 1; }
+            to { opacity: 0.62; }
+        }
+
+        @media (max-width: 600px) {
             body {
-                padding-bottom: 180px; /* Más espacio para botones en móvil */
+                padding: 26px 14px 150px;
+            }
+
+            .setup-section,
+            .timer-section {
+                padding: 20px 16px;
+            }
+
+            .input-group {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                justify-content: stretch;
+            }
+
+            .field input {
+                width: 100%;
+            }
+
+            #startGame {
+                grid-column: 1 / -1;
+            }
+
+            .players-section {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 12px;
+            }
+
+            .player-card {
+                padding: 12px;
+            }
+
+            .card {
+                height: 120px;
+            }
+
+            .floating-controls {
+                gap: 8px;
+                padding-inline: 12px;
+            }
+
+            .floating-controls button {
+                min-width: 0;
+                width: 50%;
+                padding-inline: 8px;
+                font-size: 0.92rem;
             }
         }
+
+        @media (max-width: 360px) {
+            .players-section {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                scroll-behavior: auto !important;
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+
     </style>
 </head>
 <body>
@@ -299,37 +667,50 @@
         <header>
             <h1>Atrapa al Impostor</h1>
             <p class="subtitle">Descubre quién tiene la palabra diferente</p>
+            <p class="history-status" id="wordHistoryStatus" role="status" aria-live="polite">
+                Los pares vistos se guardan en este navegador para evitar repeticiones.
+            </p>
         </header>
 
         <section class="setup-section">
             <div class="input-group">
-                <label for="playerCount">Número de jugadores:</label>
-                <input type="number" id="playerCount" min="3" max="10" value="4">
+                <label class="field" for="playerCount">
+                    <span>Número de jugadores</span>
+                    <input type="number" id="playerCount" min="3" max="10" step="1" value="4">
+                </label>
+                <label class="field" for="timerDuration">
+                    <span>Duración (minutos)</span>
+                    <input type="number" id="timerDuration" min="1" max="60" step="1" value="3">
+                </label>
                 <button id="startGame">Comenzar Juego</button>
+            </div>
+            <div class="history-controls">
+                <button id="resetWordHistory" type="button">Reiniciar historial</button>
             </div>
         </section>
 
-        <div class="turn-indicator hidden" id="turnIndicator">Turno del Jugador: <span id="currentPlayerNumber">1</span></div>
+        <div class="turn-indicator hidden" id="turnIndicator" aria-live="polite">
+            <span id="turnLabel">Turno del jugador </span><span id="currentPlayerNumber">1</span>
+        </div>
 
         <section class="timer-section hidden" id="timerSection">
-            <div id="timer">03:00</div>
+            <div id="timer" role="timer" aria-label="Tiempo restante">03:00</div>
             <div class="timer-controls">
-                <button id="startTimer">Iniciar Cronómetro</button>
-                <button id="resetTimer">Reiniciar Cronómetro</button>
+                <button id="startTimer">Iniciar cronómetro</button>
+                <button id="resetTimer">Reiniciar cronómetro</button>
             </div>
         </section>
 
         <section class="players-section" id="playersSection"></section>
 
-        <!-- BOTONES FLOTANTES - NUEVA POSICIÓN -->
         <div class="floating-controls hidden" id="floatingControls">
-            <button id="nextTurn">Siguiente Turno</button>
-            <button id="endGame">Terminar Juego</button>
+            <button id="nextTurn">Siguiente turno</button>
+            <button id="endGame">Terminar juego</button>
         </div>
     </div>
 
     <script>
-        // Lista de 100 palabras con sus palabras relacionadas para el impostor
+        // Pares de palabras cotidianas para el juego.
         const wordPairs = [
    { normal: "Manzana", impostor: "Fruta" },
             { normal: "Coche", impostor: "Vehículo" },
@@ -347,285 +728,256 @@
             { normal: "Árbol", impostor: "Planta" },
             { normal: "Flor", impostor: "Pétalo" },
             { normal: "Pájaro", impostor: "Ave" },
-            { normal: "Pez", impostor: "Animal acuático" },
-            { normal: "Gato", impostor: "Felino" },
-            { normal: "León", impostor: "Animal salvaje" },
+            { normal: "Pez", impostor: "Delfín" },
+            { normal: "Gato", impostor: "Perro" },
+            { normal: "León", impostor: "Zoológico" },
             { normal: "Elefante", impostor: "Mamífero" },
-            { normal: "Tigre", impostor: "Depredador" },
+            { normal: "Tigre", impostor: "Rayas" },
             { normal: "Serpiente", impostor: "Reptil" },
-            { normal: "Araña", impostor: "Arácnido" },
+            { normal: "Araña", impostor: "Telaraña" },
             { normal: "Mariposa", impostor: "Insecto" },
-            { normal: "Abeja", impostor: "Polinizador" },
-            { normal: "Hormiga", impostor: "Insecto social" },
-            { normal: "Ballena", impostor: "Cetáceo" },
-            { normal: "Delfín", impostor: "Mamífero marino" },
-            { normal: "Tiburón", impostor: "Escualo" },
-            { normal: "Pulpo", impostor: "Cefalópodo" },
-            { normal: "Estrella", impostor: "Astro" },
-            { normal: "Planeta", impostor: "Cuerpo celeste" },
+            { normal: "Abeja", impostor: "Miel" },
+            { normal: "Hormiga", impostor: "Hormiguero" },
+            { normal: "Ballena", impostor: "Mar" },
+            { normal: "Delfín", impostor: "Mar" },
+            { normal: "Tiburón", impostor: "Delfín" },
+            { normal: "Pulpo", impostor: "Calamar" },
+            { normal: "Estrella", impostor: "Cielo" },
+            { normal: "Planeta", impostor: "Marte" },
             { normal: "Galaxia", impostor: "Universo" },
-            { normal: "Cometa", impostor: "Asteroide" },
-            { normal: "Meteorito", impostor: "Roca espacial" },
-            { normal: "Nube", impostor: "Vapor" },
-            { normal: "Lluvia", impostor: "Precipitación" },
-            { normal: "Nieve", impostor: "Cristal de hielo" },
-            { normal: "Viento", impostor: "Aire" },
-            { normal: "Tormenta", impostor: "Tempestad" },
-            { normal: "Terremoto", impostor: "Sismo" },
-            { normal: "Volcán", impostor: "Erupción" },
-            { normal: "Río", impostor: "Corriente" },
-            { normal: "Lago", impostor: "Estanque" },
-            { normal: "Cascada", impostor: "Caída de agua" },
-            { normal: "Desierto", impostor: "Arido" },
+            { normal: "Cometa", impostor: "Cielo" },
+            { normal: "Meteorito", impostor: "Espacio" },
+            { normal: "Nube", impostor: "Cielo" },
+            { normal: "Lluvia", impostor: "Nube" },
+            { normal: "Nieve", impostor: "Hielo" },
+            { normal: "Viento", impostor: "Brisa" },
+            { normal: "Tormenta", impostor: "Trueno" },
+            { normal: "Terremoto", impostor: "Temblor" },
+            { normal: "Volcán", impostor: "Lava" },
+            { normal: "Río", impostor: "Agua" },
+            { normal: "Lago", impostor: "Agua" },
+            { normal: "Cascada", impostor: "Río" },
+            { normal: "Desierto", impostor: "Arena" },
             { normal: "Bosque", impostor: "Arboleda" },
             { normal: "Jungla", impostor: "Selva" },
             { normal: "Pradera", impostor: "Prado" },
-            { normal: "Isla", impostor: "Tierra rodeada de agua" },
-            { normal: "Continente", impostor: "Masa terrestre" },
+            { normal: "Isla", impostor: "Mar" },
+            { normal: "Continente", impostor: "País" },
             { normal: "País", impostor: "Nación" },
-            { normal: "Ciudad", impostor: "Urbe" },
+            { normal: "Ciudad", impostor: "Capital" },
             { normal: "Pueblo", impostor: "Aldea" },
             { normal: "Calle", impostor: "Vía" },
-            { normal: "Avenida", impostor: "Bulevar" },
-            { normal: "Plaza", impostor: "Square" },
+            { normal: "Avenida", impostor: "Calle" },
+            { normal: "Plaza", impostor: "Parque" },
             { normal: "Parque", impostor: "Jardín" },
             { normal: "Edificio", impostor: "Construcción" },
             { normal: "Rascacielos", impostor: "Torre" },
-            { normal: "Puente", impostor: "Viaducto" },
-            { normal: "Túnel", impostor: "Pasaje subterráneo" },
+            { normal: "Puente", impostor: "Túnel" },
+            { normal: "Túnel", impostor: "Metro" },
             { normal: "Carretera", impostor: "Autopista" },
             { normal: "Ferrocarril", impostor: "Tren" },
-            { normal: "Avión", impostor: "Aeronave" },
-            { normal: "Barco", impostor: "Embarcación" },
-            { normal: "Bicicleta", impostor: "Ciclo" },
+            { normal: "Avión", impostor: "Vuelo" },
+            { normal: "Barco", impostor: "Mar" },
+            { normal: "Bicicleta", impostor: "Pedales" },
             { normal: "Motocicleta", impostor: "Moto" },
-            { normal: "Camión", impostor: "Vehículo pesado" },
-            { normal: "Autobús", impostor: "Ómnibus" },
-            { normal: "Taxi", impostor: "Cab" },
-            { normal: "Ambulancia", impostor: "Vehículo de emergencia" },
-            { normal: "Bombero", impostor: "Extintor" },
+            { normal: "Camión", impostor: "Carga" },
+            { normal: "Autobús", impostor: "Bus" },
+            { normal: "Taxi", impostor: "Auto" },
+            { normal: "Ambulancia", impostor: "Sirena" },
+            { normal: "Bombero", impostor: "Manguera" },
             { normal: "Policía", impostor: "Agente" },
             { normal: "Soldado", impostor: "Militar" },
             { normal: "Profesor", impostor: "Maestro" },
             { normal: "Estudiante", impostor: "Alumno" },
             { normal: "Cocinero", impostor: "Chef" },
             { normal: "Panadero", impostor: "Repostero" },
-            { normal: "Carpintero", impostor: "Ebanista" },
+            { normal: "Carpintero", impostor: "Madera" },
             { normal: "Fontanero", impostor: "Plomero" },
-            { normal: "Electricista", impostor: "Técnico" },
-            { normal: "Pintor", impostor: "Artista" },
-            { normal: "Escultor", impostor: "Tallista" },
-            { normal: "Músico", impostor: "Instrumentista" },
-            { normal: "Cantante", impostor: "Vocalista" },
-            { normal: "Bailarín", impostor: "Dançarín" },
+            { normal: "Electricista", impostor: "Cable" },
+            { normal: "Pintor", impostor: "Brocha" },
+            { normal: "Escultor", impostor: "Estatua" },
+            { normal: "Músico", impostor: "Guitarra" },
+            { normal: "Cantante", impostor: "Micrófono" },
+            { normal: "Bailarín", impostor: "Baile" },
             { normal: "Actor", impostor: "Intérprete" },
-            { normal: "Director", impostor: "Realizador" },
+            { normal: "Director", impostor: "Película" },
             { normal: "Escritor", impostor: "Autor" },
-            { normal: "Poeta", impostor: "Versificador" },
+            { normal: "Poeta", impostor: "Rima" },
             { normal: "Pintura", impostor: "Cuadro" },
-            { normal: "Escultura", impostor: "Estatuilla" },
+            { normal: "Escultura", impostor: "Estatua" },
             { normal: "Música", impostor: "Melodía" },
             { normal: "Película", impostor: "Cine" },
             { normal: "Teatro", impostor: "Drama" },
-            { normal: "Ópera", impostor: "Canto lírico" },
-            { normal: "Ballet", impostor: "Danza clásica" },
-            { normal: "Deporte", impostor: "Ejercicio" },
-            { normal: "Fútbol", impostor: "Balompié" },
-            { normal: "Baloncesto", impostor: "Básquet" },
-            { normal: "Computadora", impostor: "Tecnología" },
-            { normal: "Teléfono", impostor: "Comunicación" },
-            { normal: "Televisor", impostor: "Entretenimiento" },
-            { normal: "Refrigerador", impostor: "Electrodoméstico" },
-            { normal: "Microondas", impostor: "Calentador" },
-            { normal: "Ventilador", impostor: "Aire" },
-            { normal: "Aspiradora", impostor: "Limpieza" },
-            { normal: "Licuadora", impostor: "Mezclador" },
-            { normal: "Tostadora", impostor: "Tostador" },
-            { normal: "Cafetera", impostor: "Bebida caliente" },
-            { normal: "Sartén", impostor: "Utensilio de cocina" },
-            { normal: "Cuchillo", impostor: "Cortador" },
-            { normal: "Tenedor", impostor: "Pincho" },
-            { normal: "Cuchara", impostor: "Recogedor" },
-            { normal: "Plato", impostor: "Recipiente" },
-            { normal: "Vaso", impostor: "Contenedor" },
-            { normal: "Taza", impostor: "Recipiente para líquidos" },
-            { normal: "Botella", impostor: "Envase" },
-            { normal: "Jarra", impostor: "Vertedor" },
-            { normal: "Olla", impostor: "Cacerola" },
-            { normal: "Cama", impostor: "Mueble para dormir" },
-            { normal: "Almohada", impostor: "Apoyo para la cabeza" },
-            { normal: "Manta", impostor: "Cubierta" },
-            { normal: "Sábana", impostor: "Tela de cama" },
-            { normal: "Colchón", impostor: "Base para dormir" },
-            { normal: "Sillón", impostor: "Asiento cómodo" },
-            { normal: "Mesa", impostor: "Superficie plana" },
-            { normal: "Silla", impostor: "Asiento" },
-            { normal: "Armario", impostor: "Guardarropa" },
-            { normal: "Escritorio", impostor: "Mesa de trabajo" },
+            { normal: "Ópera", impostor: "Teatro" },
+            { normal: "Ballet", impostor: "Baile" },
+            { normal: "Deporte", impostor: "Pelota" },
+            { normal: "Fútbol", impostor: "Gol" },
+            { normal: "Baloncesto", impostor: "Canasta" },
+            { normal: "Computadora", impostor: "Pantalla" },
+            { normal: "Teléfono", impostor: "Llamada" },
+            { normal: "Televisor", impostor: "Pantalla" },
+            { normal: "Refrigerador", impostor: "Frío" },
+            { normal: "Microondas", impostor: "Comida" },
+            { normal: "Ventilador", impostor: "Brisa" },
+            { normal: "Aspiradora", impostor: "Polvo" },
+            { normal: "Licuadora", impostor: "Batido" },
+            { normal: "Tostadora", impostor: "Pan" },
+            { normal: "Cafetera", impostor: "Café" },
+            { normal: "Sartén", impostor: "Freír" },
+            { normal: "Cuchillo", impostor: "Cocina" },
+            { normal: "Tenedor", impostor: "Cubierto" },
+            { normal: "Cuchara", impostor: "Sopa" },
+            { normal: "Plato", impostor: "Cena" },
+            { normal: "Vaso", impostor: "Agua" },
+            { normal: "Taza", impostor: "Café" },
+            { normal: "Botella", impostor: "Agua" },
+            { normal: "Jarra", impostor: "Agua" },
+            { normal: "Olla", impostor: "Sopa" },
+            { normal: "Cama", impostor: "Sueño" },
+            { normal: "Almohada", impostor: "Sueño" },
+            { normal: "Manta", impostor: "Frío" },
+            { normal: "Sábana", impostor: "Sueño" },
+            { normal: "Colchón", impostor: "Sueño" },
+            { normal: "Sillón", impostor: "Sofá" },
+            { normal: "Mesa", impostor: "Comedor" },
+            { normal: "Silla", impostor: "Comedor" },
+            { normal: "Armario", impostor: "Ropa" },
+            { normal: "Escritorio", impostor: "Oficina" },
             { normal: "Estante", impostor: "Repisa" },
             { normal: "Espejo", impostor: "Reflejo" },
-            { normal: "Cuadro", impostor: "Pintura enmarcada" },
-            { normal: "Lámpara", impostor: "Iluminación" },
-            { normal: "Velador", impostor: "Luz nocturna" },
-            { normal: "Cortina", impostor: "Tela colgante" },
+            { normal: "Cuadro", impostor: "Foto" },
+            { normal: "Lámpara", impostor: "Luz" },
+            { normal: "Velador", impostor: "Noche" },
+            { normal: "Cortina", impostor: "Ventana" },
             { normal: "Alfombra", impostor: "Cubrepiso" },
-            { normal: "Reloj", impostor: "Medidor de tiempo" },
-            { normal: "Calendario", impostor: "Organizador de fechas" },
-            { normal: "Libreta", impostor: "Anotador" },
+            { normal: "Reloj", impostor: "Hora" },
+            { normal: "Calendario", impostor: "Fechas" },
+            { normal: "Libreta", impostor: "Apuntes" },
             { normal: "Lápiz", impostor: "Escritura" },
             { normal: "Bolígrafo", impostor: "Pluma" },
-            { normal: "Marcador", impostor: "Resaltador" },
-            { normal: "Goma", impostor: "Borrador" },
-            { normal: "Tijeras", impostor: "Cortador" },
+            { normal: "Marcador", impostor: "Colores" },
+            { normal: "Goma", impostor: "Lápiz" },
+            { normal: "Tijeras", impostor: "Papel" },
             { normal: "Pegamento", impostor: "Adhesivo" },
-            { normal: "Cinta", impostor: "Adhesivo en rollo" },
-            { normal: "Clip", impostor: "Sujetador" },
-            { normal: "Grapadora", impostor: "Unidor" },
-            { normal: "Periódico", impostor: "Medio de comunicación" },
-            { normal: "Revista", impostor: "Publicación periódica" },
+            { normal: "Cinta", impostor: "Pegamento" },
+            { normal: "Clip", impostor: "Papel" },
+            { normal: "Grapadora", impostor: "Grapas" },
+            { normal: "Periódico", impostor: "Noticias" },
+            { normal: "Revista", impostor: "Lectura" },
             { normal: "Cómic", impostor: "Historieta" },
-            { normal: "Novela", impostor: "Historia larga" },
-            { normal: "Cuento", impostor: "Historia corta" },
+            { normal: "Novela", impostor: "Libro" },
+            { normal: "Cuento", impostor: "Libro" },
             { normal: "Poesía", impostor: "Versos" },
-            { normal: "Diccionario", impostor: "Compendio de palabras" },
-            { normal: "Enciclopedia", impostor: "Conocimiento general" },
+            { normal: "Diccionario", impostor: "Palabras" },
+            { normal: "Enciclopedia", impostor: "Datos" },
             { normal: "Atlas", impostor: "Mapas" },
-            { normal: "Globo", impostor: "Esfera terrestre" },
-            { normal: "Mapa", impostor: "Representación geográfica" },
-            { normal: "Brújula", impostor: "Orientación" },
-            { normal: "Telescopio", impostor: "Visor lejano" },
-            { normal: "Microscopio", impostor: "Ampliador" },
-            { normal: "Termómetro", impostor: "Medidor de temperatura" },
-            { normal: "Barómetro", impostor: "Medidor de presión" },
-            { normal: "Báscula", impostor: "Pesador" },
-            { normal: "Cámara", impostor: "Capturador de imágenes" },
-            { normal: "Binoculares", impostor: "Visor doble" },
-            { normal: "Paraguas", impostor: "Protector de lluvia" },
-            { normal: "Sombrilla", impostor: "Protector de sol" },
-            { normal: "Abrigo", impostor: "Prenda de invierno" },
-            { normal: "Chaqueta", impostor: "Prenda ligera" },
-            { normal: "Suéter", impostor: "Tejido cálido" },
-            { normal: "Bufanda", impostor: "Protector de cuello" },
-            { normal: "Guantes", impostor: "Protector de manos" },
-            { normal: "Gorra", impostor: "Protector de cabeza" },
+            { normal: "Globo", impostor: "Tierra" },
+            { normal: "Mapa", impostor: "País" },
+            { normal: "Brújula", impostor: "Norte" },
+            { normal: "Telescopio", impostor: "Estrellas" },
+            { normal: "Microscopio", impostor: "Células" },
+            { normal: "Termómetro", impostor: "Fiebre" },
+            { normal: "Barómetro", impostor: "Clima" },
+            { normal: "Báscula", impostor: "Peso" },
+            { normal: "Cámara", impostor: "Fotografía" },
+            { normal: "Binoculares", impostor: "Prismáticos" },
+            { normal: "Sombrilla", impostor: "Playa" },
+            { normal: "Abrigo", impostor: "Frío" },
+            { normal: "Chaqueta", impostor: "Ropa" },
+            { normal: "Suéter", impostor: "Lana" },
+            { normal: "Bufanda", impostor: "Invierno" },
+            { normal: "Guantes", impostor: "Manos" },
+            { normal: "Gorra", impostor: "Sol" },
             { normal: "Sombrero", impostor: "Cubrecabeza" },
             { normal: "Zapatos", impostor: "Calzado" },
-            { normal: "Botas", impostor: "Calzado alto" },
-            { normal: "Sandalias", impostor: "Calzado abierto" },
-            { normal: "Tacones", impostor: "Calzado elevado" },
-            { normal: "Deportivos", impostor: "Calzado cómodo" },
-            { normal: "Camisa", impostor: "Prenda superior" },
-            { normal: "Pantalón", impostor: "Prenda inferior" },
-            { normal: "Vestido", impostor: "Prenda femenina" },
-            { normal: "Falda", impostor: "Prenda sin piernas" },
-            { normal: "Corbata", impostor: "Accesorio de cuello" },
-            { normal: "Cinturón", impostor: "Sujetador de pantalón" },
-            { normal: "Bolso", impostor: "Contenedor personal" },
-            { normal: "Mochila", impostor: "Transportador" },
-            { normal: "Cartera", impostor: "Portador de dinero" },
+            { normal: "Botas", impostor: "Montaña" },
+            { normal: "Sandalias", impostor: "Playa" },
+            { normal: "Tacones", impostor: "Fiesta" },
+            { normal: "Deportivos", impostor: "Deporte" },
+            { normal: "Camisa", impostor: "Ropa" },
+            { normal: "Pantalón", impostor: "Ropa" },
+            { normal: "Vestido", impostor: "Ropa" },
+            { normal: "Falda", impostor: "Vestido" },
+            { normal: "Corbata", impostor: "Camisa" },
+            { normal: "Cinturón", impostor: "Cintura" },
+            { normal: "Bolso", impostor: "Compras" },
+            { normal: "Mochila", impostor: "Escuela" },
+            { normal: "Cartera", impostor: "Dinero" },
             { normal: "Maleta", impostor: "Equipaje" },
-            { normal: "Gimnasio", impostor: "Lugar de ejercicio" },
-            { normal: "Estadio", impostor: "Recinto deportivo" },
-            { normal: "Museo", impostor: "Lugar de exposición" },
-            { normal: "Biblioteca", impostor: "Lugar de lectura" },
-            { normal: "Cine", impostor: "Sala de proyección" },
-            // 100 NUEVAS PALABRAS CONOCIDAS
+            { normal: "Gimnasio", impostor: "Pesas" },
+            { normal: "Estadio", impostor: "Fútbol" },
+            { normal: "Museo", impostor: "Arte" },
+            { normal: "Biblioteca", impostor: "Libros" },
+            { normal: "Cine", impostor: "Palomitas" },
             { normal: "Familia", impostor: "Parentesco" },
             { normal: "Amigo", impostor: "Compañía" },
             { normal: "Amor", impostor: "Sentimiento" },
             { normal: "Trabajo", impostor: "Ocupación" },
             { normal: "Dinero", impostor: "Moneda" },
             { normal: "Tiempo", impostor: "Duración" },
-            { normal: "Viaje", impostor: "Desplazamiento" },
+            { normal: "Viaje", impostor: "Maleta" },
             { normal: "Comida", impostor: "Alimento" },
-            { normal: "Bebida", impostor: "Líquido para tomar" },
+            { normal: "Bebida", impostor: "Agua" },
             { normal: "Juego", impostor: "Entretenimiento" },
-            { normal: "Música", impostor: "Sonido organizado" },
-            { normal: "Arte", impostor: "Expresión creativa" },
+            { normal: "Arte", impostor: "Dibujo" },
             { normal: "Color", impostor: "Tono" },
             { normal: "Número", impostor: "Cifra" },
-            { normal: "Letra", impostor: "Carácter alfabético" },
+            { normal: "Letra", impostor: "Abecedario" },
             { normal: "Palabra", impostor: "Término" },
             { normal: "Frase", impostor: "Expresión" },
             { normal: "Texto", impostor: "Escrito" },
             { normal: "Historia", impostor: "Relato" },
             { normal: "Cultura", impostor: "Tradición" },
             { normal: "Idioma", impostor: "Lengua" },
-            { normal: "País", impostor: "Territorio" },
-            { normal: "Ciudad", impostor: "Población" },
-            { normal: "Calle", impostor: "Vía pública" },
-            { normal: "Plaza", impostor: "Espacio abierto" },
-            { normal: "Mercado", impostor: "Lugar de compras" },
+            { normal: "Mercado", impostor: "Comida" },
             { normal: "Tienda", impostor: "Establecimiento" },
             { normal: "Supermercado", impostor: "Almacén" },
-            { normal: "Restaurante", impostor: "Lugar para comer" },
+            { normal: "Restaurante", impostor: "Menú" },
             { normal: "Hotel", impostor: "Alojamiento" },
-            { normal: "Hospital", impostor: "Centro de salud" },
+            { normal: "Hospital", impostor: "Doctor" },
             { normal: "Farmacia", impostor: "Dispensario" },
-            { normal: "Banco", impostor: "Entidad financiera" },
-            { normal: "Oficina", impostor: "Lugar de trabajo" },
-            { normal: "Fábrica", impostor: "Planta industrial" },
-            { normal: "Granja", impostor: "Explotación agrícola" },
-            { normal: "Campo", impostor: "Zona rural" },
-            { normal: "Jardín", impostor: "Espacio verde" },
-            { normal: "Parque", impostor: "Área recreativa" },
+            { normal: "Banco", impostor: "Dinero" },
+            { normal: "Oficina", impostor: "Trabajo" },
+            { normal: "Fábrica", impostor: "Máquinas" },
+            { normal: "Granja", impostor: "Animales" },
+            { normal: "Campo", impostor: "Cultivo" },
+            { normal: "Jardín", impostor: "Flores" },
             { normal: "Playa", impostor: "Costa" },
-            { normal: "Piscina", impostor: "Estanque artificial" },
-            { normal: "Río", impostor: "Corriente de agua" },
-            { normal: "Mar", impostor: "Océano" },
-            { normal: "Montaña", impostor: "Elevación terrestre" },
+            { normal: "Piscina", impostor: "Agua" },
             { normal: "Valle", impostor: "Depresión" },
             { normal: "Cueva", impostor: "Caverna" },
-            { normal: "Puente", impostor: "Estructura de paso" },
-            { normal: "Carretera", impostor: "Vía" },
-            { normal: "Autopista", impostor: "Vía rápida" },
+            { normal: "Autopista", impostor: "Coches" },
             { normal: "Estación", impostor: "Parada" },
-            { normal: "Aeropuerto", impostor: "Terminal aérea" },
-            { normal: "Puerto", impostor: "Instalación marítima" },
-            { normal: "Coche", impostor: "Automóvil" },
-            { normal: "Moto", impostor: "Motocicleta" },
+            { normal: "Aeropuerto", impostor: "Avión" },
+            { normal: "Puerto", impostor: "Barco" },
+            { normal: "Moto", impostor: "Casco" },
             { normal: "Bici", impostor: "Bicicleta" },
-            { normal: "Autobús", impostor: "Ómnibus" },
-            { normal: "Tren", impostor: "Ferrocarril" },
-            { normal: "Barco", impostor: "Embarcación" },
-            { normal: "Avión", impostor: "Aeronave" },
-            { normal: "Helicóptero", impostor: "Aeronave de alas rotatorias" },
-            { normal: "Cohete", impostor: "Nave espacial" },
-            { normal: "Satélite", impostor: "Cuerpo en órbita" },
-            { normal: "Planeta", impostor: "Cuerpo celeste" },
-            { normal: "Estrella", impostor: "Astro" },
-            { normal: "Galaxia", impostor: "Conjunto estelar" },
+            { normal: "Tren", impostor: "Estación" },
+            { normal: "Helicóptero", impostor: "Avión" },
+            { normal: "Cohete", impostor: "Marte" },
+            { normal: "Satélite", impostor: "Planeta" },
             { normal: "Universo", impostor: "Cosmos" },
             { normal: "Tierra", impostor: "Planeta" },
-            { normal: "Sol", impostor: "Estrella" },
-            { normal: "Luna", impostor: "Satélite natural" },
             { normal: "Eclipse", impostor: "Ocultación" },
-            { normal: "Clima", impostor: "Tiempo atmosférico" },
-            { normal: "Temperatura", impostor: "Grado de calor" },
-            { normal: "Calor", impostor: "Temperatura alta" },
-            { normal: "Frío", impostor: "Temperatura baja" },
-            { normal: "Viento", impostor: "Corriente de aire" },
-            { normal: "Lluvia", impostor: "Precipitación" },
-            { normal: "Nieve", impostor: "Precipitación congelada" },
-            { normal: "Granizo", impostor: "Precipitación de hielo" },
-            { normal: "Tormenta", impostor: "Perturbación atmosférica" },
-            { normal: "Rayo", impostor: "Descarga eléctrica" },
-            { normal: "Trueno", impostor: "Sonido del rayo" },
-            { normal: "Arcoíris", impostor: "Fenómeno óptico" },
-            { normal: "Nube", impostor: "Masa de vapor" },
+            { normal: "Clima", impostor: "Lluvia" },
+            { normal: "Temperatura", impostor: "Calor" },
+            { normal: "Calor", impostor: "Verano" },
+            { normal: "Frío", impostor: "Invierno" },
+            { normal: "Granizo", impostor: "Hielo" },
+            { normal: "Rayo", impostor: "Tormenta" },
+            { normal: "Trueno", impostor: "Rayo" },
+            { normal: "Arcoíris", impostor: "Colores" },
             { normal: "Niebla", impostor: "Bruma" },
             { normal: "Rocío", impostor: "Condensación" },
-            { normal: "Humedad", impostor: "Contenido de agua" },
-            { normal: "Sequía", impostor: "Falta de lluvia" },
+            { normal: "Humedad", impostor: "Lluvia" },
+            { normal: "Sequía", impostor: "Desierto" },
             { normal: "Inundación", impostor: "Desbordamiento" },
-            { normal: "Terremoto", impostor: "Movimiento sísmico" },
-            { normal: "Volcán", impostor: "Montaña eruptiva" },
-            { normal: "Tsunami", impostor: "Ola gigante" },
-            { normal: "Huracán", impostor: "Ciclón tropical" },
+            { normal: "Tsunami", impostor: "Mar" },
+            { normal: "Huracán", impostor: "Tormenta" },
             { normal: "Tornado", impostor: "Torbellino" },
-            { normal: "Incendio", impostor: "Fuego destructivo" },
-            { normal: "Accidente", impostor: "Suceso fortuito" },
-            { normal: "Emergencia", impostor: "Situación crítica" },
+            { normal: "Incendio", impostor: "Humo" },
+            { normal: "Accidente", impostor: "Choque" },
+            { normal: "Emergencia", impostor: "Ambulancia" },
             { normal: "Peligro", impostor: "Riesgo" },
             { normal: "Seguridad", impostor: "Protección" },
             { normal: "Salud", impostor: "Bienestar" },
@@ -634,143 +986,243 @@
             { normal: "Vacuna", impostor: "Inmunización" },
             { normal: "Operación", impostor: "Intervención" },
             { normal: "Receta", impostor: "Prescripción" },
-            { normal: "Cepillo", impostor: "Utensilio de limpieza" },
-{ normal: "Peine", impostor: "Alineador de cabello" },
-{ normal: "Jabón", impostor: "Producto de higiene" },
-{ normal: "Champú", impostor: "Lavador de cabello" },
+            { normal: "Cepillo", impostor: "Pelo" },
+{ normal: "Peine", impostor: "Pelo" },
+{ normal: "Jabón", impostor: "Baño" },
+{ normal: "Champú", impostor: "Pelo" },
 { normal: "Crema", impostor: "Ungüento" },
-{ normal: "Pasta dental", impostor: "Limpia dientes" },
-{ normal: "Desodorante", impostor: "Anti olor" },
+{ normal: "Pasta dental", impostor: "Cepillo" },
+{ normal: "Desodorante", impostor: "Perfume" },
 { normal: "Maquillaje", impostor: "Cosmético" },
-{ normal: "Esmalte", impostor: "Pintura de uñas" },
+{ normal: "Esmalte", impostor: "Uñas" },
 { normal: "Perfume", impostor: "Fragancia" },
-{ normal: "Toalla", impostor: "Secador" },
-{ normal: "Papel higiénico", impostor: "Limpieza personal" },
-{ normal: "Joyería", impostor: "Adorno personal" },
-{ normal: "Reloj pulsera", impostor: "Medidor de tiempo personal" },
-{ normal: "Gafas", impostor: "Ayuda visual" },
-{ normal: "Lentes de contacto", impostor: "Visión correctora" },
-{ normal: "Paraguas", impostor: "Protector de lluvia" },
-{ normal: "Parasol", impostor: "Protector de sol" },
-{ normal: "Abanico", impostor: "Refrescador" },
-{ normal: "Ventilador", impostor: "Generador de aire" },
-{ normal: "Aire acondicionado", impostor: "Climatizador" },
-{ normal: "Calefacción", impostor: "Calentador ambiental" },
-{ normal: "Termo", impostor: "Mantenedor de temperatura" },
-{ normal: "Tupperware", impostor: "Contenedor de comida" },
-{ normal: "Film transparente", impostor: "Cubridor" },
-{ normal: "Papel aluminio", impostor: "Envoltorio metálico" },
-{ normal: "Bolsa", impostor: "Contenedor flexible" },
-{ normal: "Mochila", impostor: "Transportador de objetos" },
-{ normal: "Maletín", impostor: "Portador de documentos" },
-{ normal: "Cartera", impostor: "Guardador de dinero" },
-{ normal: "Monedero", impostor: "Contenedor de monedas" },
-{ normal: "Llaves", impostor: "Aperturador" },
+{ normal: "Toalla", impostor: "Baño" },
+{ normal: "Papel higiénico", impostor: "Baño" },
+{ normal: "Joyería", impostor: "Anillo" },
+{ normal: "Reloj pulsera", impostor: "Hora" },
+{ normal: "Gafas", impostor: "Vista" },
+{ normal: "Lentes de contacto", impostor: "Ojos" },
+{ normal: "Paraguas", impostor: "Lluvia" },
+{ normal: "Parasol", impostor: "Playa" },
+{ normal: "Abanico", impostor: "Calor" },
+{ normal: "Aire acondicionado", impostor: "Frío" },
+{ normal: "Calefacción", impostor: "Invierno" },
+{ normal: "Termo", impostor: "Café" },
+{ normal: "Táper", impostor: "Comida" },
+{ normal: "Film transparente", impostor: "Envoltura" },
+{ normal: "Papel aluminio", impostor: "Cocina" },
+{ normal: "Bolsa", impostor: "Compras" },
+{ normal: "Maletín", impostor: "Oficina" },
+{ normal: "Monedero", impostor: "Monedas" },
+{ normal: "Llaves", impostor: "Puerta" },
 { normal: "Candado", impostor: "Seguridad" },
-{ normal: "Alarma", impostor: "Avisador" },
-{ normal: "Timbre", impostor: "Llamador" },
-{ normal: "Intercomunicador", impostor: "Comunicador interno" },
-{ normal: "Ascensor", impostor: "Elevador" },
-{ normal: "Escalera", impostor: "Subidor" },
+{ normal: "Alarma", impostor: "Despertador" },
+{ normal: "Timbre", impostor: "Puerta" },
+{ normal: "Intercomunicador", impostor: "Timbre" },
+{ normal: "Ascensor", impostor: "Edificio" },
+{ normal: "Escalera", impostor: "Peldaño" },
 { normal: "Rampa", impostor: "Inclinación" },
 { normal: "Andén", impostor: "Plataforma" },
-{ normal: "Vagón", impostor: "Transporte sobre rieles" },
-{ normal: "Ferry", impostor: "Transporte acuático" },
-{ normal: "Submarino", impostor: "Nave submarina" },
-{ normal: "Yate", impostor: "Embarcación de lujo" },
-{ normal: "Velero", impostor: "Barco de vela" },
-{ normal: "Canoa", impostor: "Embarcación pequeña" },
-{ normal: "Kayak", impostor: "Bote individual" },
-{ normal: "Surf", impostor: "Tabla de olas" },
-{ normal: "Esquí", impostor: "Deslizador de nieve" },
-{ normal: "Snowboard", impostor: "Tabla de nieve" },
-{ normal: "Patineta", impostor: "Tabla con ruedas" },
-{ normal: "Patinetes", impostor: "Vehículo de una rueda" },
-{ normal: "Monopatín", impostor: "Vehículo de plataforma" },
-{ normal: "Patinaje", impostor: "Deslizamiento sobre ruedas" },
-{ normal: "Pista", impostor: "Superficie de práctica" },
-{ normal: "Cancha", impostor: "Área de juego" },
-{ normal: "Campo", impostor: "Terreno deportivo" },
-{ normal: "Gimnasio", impostor: "Lugar de ejercicio" },
-{ normal: "Spa", impostor: "Centro de relajación" },
-{ normal: "Sauna", impostor: "Baño de vapor" },
-{ normal: "Jacuzzi", impostor: "Bañera de hidromasaje" },
-{ normal: "Ducha", impostor: "Lavadora corporal" },
-{ normal: "Bañera", impostor: "Recipiente de baño" },
+{ normal: "Vagón", impostor: "Tren" },
+{ normal: "Ferry", impostor: "Barco" },
+{ normal: "Submarino", impostor: "Mar" },
+{ normal: "Yate", impostor: "Mar" },
+{ normal: "Velero", impostor: "Viento" },
+{ normal: "Canoa", impostor: "Río" },
+{ normal: "Kayak", impostor: "Río" },
+{ normal: "Surf", impostor: "Playa" },
+{ normal: "Esquí", impostor: "Montaña" },
+{ normal: "Trineo", impostor: "Esquí" },
+{ normal: "Patineta", impostor: "Ruedas" },
+{ normal: "Patinetes", impostor: "Ruedas" },
+{ normal: "Monopatín", impostor: "Rampa" },
+{ normal: "Patinaje", impostor: "Pista" },
+{ normal: "Pista", impostor: "Carrera" },
+{ normal: "Cancha", impostor: "Pelota" },
+{ normal: "Spa", impostor: "Masaje" },
+{ normal: "Sauna", impostor: "Calor" },
+{ normal: "Jacuzzi", impostor: "Burbujas" },
+{ normal: "Ducha", impostor: "Jabón" },
+{ normal: "Bañera", impostor: "Baño" },
 { normal: "Lavabo", impostor: "Lavamanos" },
 { normal: "Inodoro", impostor: "Retrete" },
-{ normal: "Bidet", impostor: "Lavador íntimo" },
-{ normal: "Grifo", impostor: "Salida de agua" },
-{ normal: "Ducha", impostor: "Rociador" },
-{ normal: "Desagüe", impostor: "Salida de líquidos" },
+{ normal: "Bidet", impostor: "Baño" },
+{ normal: "Grifo", impostor: "Agua" },
+{ normal: "Desagüe", impostor: "Tubería" },
 { normal: "Tubería", impostor: "Conducto" },
-{ normal: "Cable", impostor: "Conductor eléctrico" },
-{ normal: "Enchufe", impostor: "Conexión eléctrica" },
-{ normal: "Interruptor", impostor: "Activador" },
-{ normal: "Bombilla", impostor: "Fuente de luz" },
-{ normal: "Lámpara", impostor: "Iluminador" },
-{ normal: "Velador", impostor: "Luz de mesa" },
-{ normal: "Linterna", impostor: "Luz portátil" },
-{ normal: "Vela", impostor: "Fuente de luz tradicional" },
+{ normal: "Cable", impostor: "Alambre" },
+{ normal: "Enchufe", impostor: "Pared" },
+{ normal: "Interruptor", impostor: "Luz" },
+{ normal: "Bombilla", impostor: "Lámpara" },
+{ normal: "Linterna", impostor: "Noche" },
+{ normal: "Vela", impostor: "Cera" },
 { normal: "Cerilla", impostor: "Encendedor" },
-{ normal: "Mechero", impostor: "Encendedor portátil" },
+{ normal: "Mechero", impostor: "Fuego" },
 { normal: "Barbacoa", impostor: "Parrilla" },
-{ normal: "Carbón", impostor: "Combustible sólido" },
-{ normal: "Leña", impostor: "Madera para quemar" },
-{ normal: "Fogata", impostor: "Fuego al aire libre" },
-{ normal: "Tienda de campaña", impostor: "Refugio portátil" },
-{ normal: "Saco de dormir", impostor: "Cubierta para dormir" },
-{ normal: "Colchoneta", impostor: "Base para acampar" },
-{ normal: "Mochila", impostor: "Equipaje de espalda" },
-{ normal: "Cantimplora", impostor: "Recipiente de agua" },
-{ normal: "Navaja", impostor: "Herramienta múltiple" },
-{ normal: "Cuerda", impostor: "Atador" },
-{ normal: "Brújula", impostor: "Orientador" },
-{ normal: "Mapa", impostor: "Guía geográfica" },
-{ normal: "GPS", impostor: "Navegador" },
-{ normal: "Binoculares", impostor: "Visor de larga distancia" },
-{ normal: "Cámara", impostor: "Capturador de imágenes" },
-{ normal: "Teléfono móvil", impostor: "Comunicador portátil" },
-{ normal: "Tablet", impostor: "Dispositivo táctil" },
-{ normal: "Ordenador portátil", impostor: "Computadora móvil" },
-{ normal: "Auriculares", impostor: "Reproductor personal" },
-{ normal: "Altavoz", impostor: "Emisor de sonido" },
-{ normal: "Micrófono", impostor: "Capturador de voz" },
-{ normal: "Teclado", impostor: "Entrada de datos" },
-{ normal: "Ratón", impostor: "Dispositivo señalador" },
-{ normal: "Pantalla", impostor: "Superficie de visualización" },
-{ normal: "Impresora", impostor: "Reproductor en papel" },
-{ normal: "Escáner", impostor: "Digitalizador" },
-{ normal: "Router", impostor: "Distribuidor de internet" },
-{ normal: "Modem", impostor: "Conector de red" },
-{ normal: "Memoria USB", impostor: "Almacenador portátil" },
+{ normal: "Carbón", impostor: "Parrilla" },
+{ normal: "Leña", impostor: "Fogata" },
+{ normal: "Fogata", impostor: "Camping" },
+{ normal: "Tienda de campaña", impostor: "Camping" },
+{ normal: "Saco de dormir", impostor: "Noche" },
+{ normal: "Colchoneta", impostor: "Camping" },
+{ normal: "Cantimplora", impostor: "Agua" },
+{ normal: "Navaja", impostor: "Cuchillo" },
+{ normal: "Cuerda", impostor: "Nudo" },
+{ normal: "GPS", impostor: "Mapa" },
+{ normal: "Teléfono móvil", impostor: "Llamada" },
+{ normal: "Tableta", impostor: "Computadora" },
+{ normal: "Ordenador portátil", impostor: "Trabajo" },
+{ normal: "Auriculares", impostor: "Música" },
+{ normal: "Altavoz", impostor: "Música" },
+{ normal: "Micrófono", impostor: "Voz" },
+{ normal: "Teclado", impostor: "Computadora" },
+{ normal: "Ratón", impostor: "Computadora" },
+{ normal: "Pantalla", impostor: "Video" },
+{ normal: "Impresora", impostor: "Papel" },
+{ normal: "Escáner", impostor: "Foto" },
+{ normal: "Router", impostor: "Internet" },
+{ normal: "Módem", impostor: "Internet" },
+{ normal: "Memoria USB", impostor: "Archivos" },
 { normal: "Disco duro", impostor: "Almacenamiento" },
-{ normal: "Tarjeta de memoria", impostor: "Almacenamiento pequeño" },
-{ normal: "Batería", impostor: "Fuente de energía portátil" },
-{ normal: "Cargador", impostor: "Recargador" },
-{ normal: "Adaptador", impostor: "Convertidor" },
+{ normal: "Tarjeta de memoria", impostor: "Fotos" },
+{ normal: "Batería", impostor: "Electricidad" },
+{ normal: "Cargador", impostor: "Celular" },
+{ normal: "Adaptador", impostor: "Enchufe" },
 { normal: "Estuche", impostor: "Protector" },
-{ normal: "Funda", impostor: "Cubierta protectora" },
-{ normal: "Soporte", impostor: "Sostenedor" },
-{ normal: "Tripode", impostor: "Estabilizador" },
-{ normal: "Trípode", impostor: "Base de tres patas" },
-{ normal: "Selfie stick", impostor: "Extensor para fotos" },
-{ normal: "Power bank", impostor: "Batería externa" },
-{ normal: "Smartwatch", impostor: "Reloj inteligente" },
-{ normal: "Pulsera de actividad", impostor: "Monitor de movimiento" },
-{ normal: "Gafas VR", impostor: "Visor de realidad virtual" },
- ];
+{ normal: "Funda", impostor: "Móvil" },
+{ normal: "Soporte", impostor: "Base" },
+{ normal: "Trípode", impostor: "Base" },
+{ normal: "Palo de selfie", impostor: "Foto" },
+{ normal: "Batería portátil", impostor: "Celular" },
+{ normal: "Reloj inteligente", impostor: "Hora" },
+{ normal: "Pulsera de actividad", impostor: "Reloj" },
+{ normal: "Gafas virtuales", impostor: "Videojuego" },
+{ normal: "Piano", impostor: "Teclado" },
+{ normal: "Violín", impostor: "Guitarra" },
+{ normal: "Trompeta", impostor: "Saxofón" },
+{ normal: "Tambor", impostor: "Batería" },
+{ normal: "Acordeón", impostor: "Teclas" },
+{ normal: "Flauta", impostor: "Silbato" },
+{ normal: "Guitarra eléctrica", impostor: "Amplificador" },
+{ normal: "Saxofón", impostor: "Jazz" },
+{ normal: "Arpa", impostor: "Cuerdas" },
+{ normal: "Xilófono", impostor: "Música" },
+{ normal: "Paella", impostor: "Arroz" },
+{ normal: "Empanada", impostor: "Pastel" },
+{ normal: "Sushi", impostor: "Pescado" },
+{ normal: "Lasaña", impostor: "Pasta" },
+{ normal: "Helado", impostor: "Frío" },
+{ normal: "Chocolate", impostor: "Caramelo" },
+{ normal: "Palomitas", impostor: "Maíz" },
+{ normal: "Aguacate", impostor: "Ensalada" },
+{ normal: "Granada", impostor: "Uva" },
+{ normal: "Yogur", impostor: "Leche" },
+{ normal: "Ajedrez", impostor: "Damas" },
+{ normal: "Dominó", impostor: "Fichas" },
+{ normal: "Rompecabezas", impostor: "Cubos" },
+{ normal: "Yo-yo", impostor: "Trompo" },
+{ normal: "Canicas", impostor: "Bolitas" },
+{ normal: "Marioneta", impostor: "Títere" },
+{ normal: "Títere", impostor: "Teatro" },
+{ normal: "Trompo", impostor: "Juguete" },
+{ normal: "Avión de papel", impostor: "Cometa" },
+{ normal: "Aro", impostor: "Cuerda" },
+{ normal: "Zorro", impostor: "Lobo" },
+{ normal: "Koala", impostor: "Oso" },
+{ normal: "Canguro", impostor: "Conejo" },
+{ normal: "Jirafa", impostor: "Elefante" },
+{ normal: "Cebra", impostor: "Caballo" },
+{ normal: "Pingüino", impostor: "Foca" },
+{ normal: "Tortuga", impostor: "Caracol" },
+{ normal: "Camaleón", impostor: "Lagartija" },
+{ normal: "Erizo", impostor: "Pinchos" },
+{ normal: "Mapache", impostor: "Oso" },
+{ normal: "Marte", impostor: "Júpiter" },
+{ normal: "Saturno", impostor: "Júpiter" },
+{ normal: "Cielo", impostor: "Noche" },
+{ normal: "Estrellas", impostor: "Cielo" },
+{ normal: "Aurora", impostor: "Noche" },
+{ normal: "Cráter", impostor: "Luna" },
+{ normal: "Espacio", impostor: "Planeta" },
+{ normal: "Astronauta", impostor: "Cohete" },
+{ normal: "Agujero negro", impostor: "Espacio" },
+{ normal: "Estación espacial", impostor: "Astronauta" },
+{ normal: "Cereza", impostor: "Fresa" },
+{ normal: "Pera", impostor: "Manzana" },
+{ normal: "Uva", impostor: "Pasas" },
+{ normal: "Naranja", impostor: "Mandarina" },
+{ normal: "Limón", impostor: "Lima" },
+{ normal: "Sandía", impostor: "Melón" },
+{ normal: "Melón", impostor: "Calabaza" },
+{ normal: "Fresa", impostor: "Frambuesa" },
+{ normal: "Piña", impostor: "Mango" },
+{ normal: "Durazno", impostor: "Melocotón" },
+{ normal: "Plátano", impostor: "Banana" },
+{ normal: "Arroz", impostor: "Pasta" },
+{ normal: "Pan", impostor: "Tostada" },
+{ normal: "Queso", impostor: "Leche" },
+{ normal: "Huevo", impostor: "Tortilla" },
+{ normal: "Leche", impostor: "Vaca" },
+{ normal: "Carne", impostor: "Pollo" },
+{ normal: "Pollo", impostor: "Pavo" },
+{ normal: "Pescado", impostor: "Atún" },
+{ normal: "Ensalada", impostor: "Verduras" },
+{ normal: "Sopa", impostor: "Caldo" },
+{ normal: "Pizza", impostor: "Empanada" },
+{ normal: "Hamburguesa", impostor: "Sándwich" },
+{ normal: "Galleta", impostor: "Bizcocho" },
+{ normal: "Pastel", impostor: "Tarta" },
+{ normal: "Miel", impostor: "Mermelada" },
+{ normal: "Sal", impostor: "Pimienta" },
+{ normal: "Azúcar", impostor: "Caramelo" },
+{ normal: "Cabeza", impostor: "Cerebro" },
+{ normal: "Ojo", impostor: "Gafas" },
+{ normal: "Oreja", impostor: "Oído" },
+{ normal: "Nariz", impostor: "Perfume" },
+{ normal: "Boca", impostor: "Dientes" },
+{ normal: "Diente", impostor: "Muela" },
+{ normal: "Mano", impostor: "Guante" },
+{ normal: "Dedo", impostor: "Anillo" },
+{ normal: "Brazo", impostor: "Codo" },
+{ normal: "Pierna", impostor: "Rodilla" },
+{ normal: "Rodilla", impostor: "Tobillo" },
+{ normal: "Pie", impostor: "Zapato" },
+{ normal: "Corazón", impostor: "Pulso" },
+{ normal: "Sangre", impostor: "Vena" },
+{ normal: "Hueso", impostor: "Esqueleto" },
+{ normal: "Piel", impostor: "Cuerpo" },
+{ normal: "Noche", impostor: "Estrellas" },
+{ normal: "Día", impostor: "Sol" },
+{ normal: "Amanecer", impostor: "Mañana" },
+{ normal: "Atardecer", impostor: "Noche" },
+{ normal: "Hielo", impostor: "Frío" },
+{ normal: "Arena", impostor: "Playa" },
+{ normal: "Piedra", impostor: "Roca" },
+{ normal: "Hoja", impostor: "Árbol" },
+{ normal: "Raíz", impostor: "Planta" },
+{ normal: "Semilla", impostor: "Flor" },
+{ normal: "Tenis", impostor: "Raqueta" },
+{ normal: "Voleibol", impostor: "Balón" },
+{ normal: "Béisbol", impostor: "Guante" },
+{ normal: "Natación", impostor: "Piscina" },
+{ normal: "Boxeo", impostor: "Guantes" },
+{ normal: "Rugby", impostor: "Balón" },
+{ normal: "Llanta", impostor: "Rueda" },
+{ normal: "Puerta", impostor: "Ventana" },
+{ normal: "Ventana", impostor: "Casa" },
+{ normal: "Techo", impostor: "Casa" },
+{ normal: "Pato", impostor: "Ganso" },
+        ];
 
-        // Variables del juego
         let players = [];
         let currentTurn = 0;
-        let timerInterval;
-        let timeLeft = 180; // 3 minutos en segundos
+        let timerInterval = null;
+        let timerEndsAt = 0;
+        let timeLeft = 180;
         let gameStarted = false;
-        let impostorMessageShown = false;
 
-        // Elementos del DOM
         const playerCountInput = document.getElementById('playerCount');
+        const timerDurationInput = document.getElementById('timerDuration');
         const startGameButton = document.getElementById('startGame');
         const timerSection = document.getElementById('timerSection');
         const timerDisplay = document.getElementById('timer');
@@ -780,231 +1232,341 @@
         const floatingControls = document.getElementById('floatingControls');
         const nextTurnButton = document.getElementById('nextTurn');
         const endGameButton = document.getElementById('endGame');
+        const resetWordHistoryButton = document.getElementById('resetWordHistory');
         const turnIndicator = document.getElementById('turnIndicator');
+        const turnLabel = document.getElementById('turnLabel');
         const currentPlayerNumber = document.getElementById('currentPlayerNumber');
+        const wordHistoryStatus = document.getElementById('wordHistoryStatus');
+        const wordPairHistoryStorageKey = 'atrapa-impostor.used-word-pairs.v1';
 
-        // Iniciar juego
         startGameButton.addEventListener('click', startGame);
+        resetWordHistoryButton.addEventListener('click', resetWordHistory);
+
+        function getWordPairKey(pair) {
+            const normalWord = pair.normal.normalize('NFC').trim().toLocaleLowerCase('es');
+            const impostorWord = pair.impostor.normalize('NFC').trim().toLocaleLowerCase('es');
+            return JSON.stringify([normalWord, impostorWord]);
+        }
+
+        function loadUsedWordPairKeys() {
+            try {
+                const storedHistory = localStorage.getItem(wordPairHistoryStorageKey);
+                if (storedHistory === null) return new Set();
+
+                const storedKeys = JSON.parse(storedHistory);
+                if (!Array.isArray(storedKeys) || storedKeys.some(key => typeof key !== 'string')) {
+                    throw new TypeError('El historial guardado no tiene el formato esperado.');
+                }
+
+                const currentPairKeys = new Set(wordPairs.map(getWordPairKey));
+                return new Set(storedKeys.filter(key => currentPairKeys.has(key)));
+            } catch (error) {
+                console.error('No se pudo leer el historial local de palabras.', error);
+                wordHistoryStatus.textContent = 'No se pudo leer el historial local; no se inició la partida.';
+                alert('No se pudo leer el historial guardado en este navegador.');
+                return null;
+            }
+        }
+
+        function saveUsedWordPairKeys(usedKeys) {
+            try {
+                localStorage.setItem(wordPairHistoryStorageKey, JSON.stringify([...usedKeys]));
+                return true;
+            } catch (error) {
+                console.error('No se pudo guardar el historial local de palabras.', error);
+                wordHistoryStatus.textContent = 'No se pudo guardar el historial; la partida no se inició.';
+                alert('No se pudo guardar el historial en este navegador. La partida no se inició.');
+                return false;
+            }
+        }
+
+        function resetWordHistory() {
+            if (!window.confirm('¿Borrar el historial? Los pares podrán volver a salir.')) return;
+
+            try {
+                localStorage.removeItem(wordPairHistoryStorageKey);
+                wordHistoryStatus.textContent = 'Historial reiniciado. Los 500 pares vuelven a estar disponibles.';
+            } catch (error) {
+                console.error('No se pudo borrar el historial local de palabras.', error);
+                wordHistoryStatus.textContent = 'No se pudo borrar el historial local.';
+                alert('No se pudo borrar el historial guardado en este navegador.');
+            }
+        }
 
         function startGame() {
-            const playerCount = parseInt(playerCountInput.value);
-            
-            if (playerCount < 3) {
-                alert('El juego necesita al menos 3 jugadores');
+            const playerCount = Number(playerCountInput.value);
+            const durationMinutes = Number(timerDurationInput.value);
+
+            if (!Number.isInteger(playerCount) || playerCount < 3 || playerCount > 10) {
+                alert('Elige entre 3 y 10 jugadores.');
+                playerCountInput.focus();
                 return;
             }
-            
-            // Ocultar sección de configuración
+
+            if (!Number.isInteger(durationMinutes) || durationMinutes < 1 || durationMinutes > 60) {
+                alert('El cronómetro debe durar entre 1 y 60 minutos.');
+                timerDurationInput.focus();
+                return;
+            }
+
+            const usedWordPairKeys = loadUsedWordPairKeys();
+            if (!usedWordPairKeys) return;
+
+            const availableWordPairs = wordPairs.filter(pair => !usedWordPairKeys.has(getWordPairKey(pair)));
+            if (!availableWordPairs.length) {
+                wordHistoryStatus.textContent = `Ya se usaron los ${wordPairs.length} pares. Reinicia el historial para comenzar un nuevo ciclo.`;
+                alert('Ya se usaron todos los pares. Reinicia el historial para volver a jugar.');
+                return;
+            }
+
+            const selectedWordPair = availableWordPairs[Math.floor(Math.random() * availableWordPairs.length)];
+            usedWordPairKeys.add(getWordPairKey(selectedWordPair));
+            if (!saveUsedWordPairKeys(usedWordPairKeys)) return;
+            wordHistoryStatus.textContent = `Pares usados en este navegador: ${usedWordPairKeys.size}/${wordPairs.length}.`;
+
+            clearInterval(timerInterval);
+            timerInterval = null;
+            timeLeft = durationMinutes * 60;
+            updateTimerDisplay();
+            startTimerButton.textContent = 'Iniciar cronómetro';
+            startTimerButton.disabled = false;
+
             document.querySelector('.setup-section').classList.add('hidden');
-            
-            // Mostrar secciones del juego
             timerSection.classList.remove('hidden');
             floatingControls.classList.remove('hidden');
             turnIndicator.classList.remove('hidden');
-            
-            // Crear jugadores
-            players = [];
-            for (let i = 1; i <= playerCount; i++) {
-                players.push({
-                    id: i,
-                    isImpostor: false,
-                    word: '',
-                    cardFlipped: false,
-                    impostorMessageShown: false
-                });
-            }
-            
-            // Seleccionar impostor aleatorio
+
+            players = Array.from({ length: playerCount }, (_, index) => ({
+                id: index + 1,
+                isImpostor: false,
+                word: '',
+                cardFlipped: false,
+                isLocked: false,
+                impostorMessageShown: false
+            }));
+
             const impostorIndex = Math.floor(Math.random() * playerCount);
             players[impostorIndex].isImpostor = true;
-            
-            // Seleccionar par de palabras aleatorio
-            const wordPairIndex = Math.floor(Math.random() * wordPairs.length);
-            const selectedWordPair = wordPairs[wordPairIndex];
-            
-            // Asignar palabras
+
             players.forEach(player => {
                 player.word = player.isImpostor ? selectedWordPair.impostor : selectedWordPair.normal;
             });
-            
-            // Renderizar jugadores
-            renderPlayers();
-            
-            // Establecer primer turno
+
             currentTurn = 0;
-            updateTurnIndicator();
-            
             gameStarted = true;
-            impostorMessageShown = false;
+            renderPlayers();
+            updateTurnIndicator();
         }
 
-        // Renderizar jugadores en la interfaz
         function renderPlayers() {
-            playersSection.innerHTML = '';
-            
+            playersSection.replaceChildren();
+
             players.forEach((player, index) => {
                 const playerCard = document.createElement('div');
-                playerCard.className = `player-card`;
+                playerCard.className = 'player-card';
                 playerCard.id = `player-${player.id}`;
-                
-                playerCard.innerHTML = `
-                    <div class="player-number">Jugador ${player.id}</div>
-                    <div class="card" data-player-id="${player.id}">
-                        <div class="card-inner">
-                            <div class="card-front">?</div>
-                            <div class="card-back">${player.word}</div>
-                        </div>
-                    </div>
-                    <div class="player-word">Palabra oculta</div>
-                `;
-                
+
+                const playerNumber = document.createElement('div');
+                playerNumber.className = 'player-number';
+                playerNumber.textContent = `Jugador ${player.id}`;
+
+                const card = document.createElement('button');
+                card.className = 'card';
+                card.type = 'button';
+                card.dataset.playerId = player.id;
+                card.setAttribute('aria-label', `Revelar carta del jugador ${player.id}`);
+
+                const cardInner = document.createElement('span');
+                cardInner.className = 'card-inner';
+                const cardFront = document.createElement('span');
+                cardFront.className = 'card-front';
+                cardFront.textContent = '?';
+                const cardBack = document.createElement('span');
+                cardBack.className = 'card-back';
+                cardBack.textContent = player.word;
+                cardInner.append(cardFront, cardBack);
+                card.appendChild(cardInner);
+                card.disabled = index !== currentTurn;
+                card.addEventListener('click', () => flipCard(player.id));
+
+                const word = document.createElement('div');
+                word.className = 'player-word';
+                word.textContent = 'Palabra oculta';
+
+                playerCard.append(playerNumber, card, word);
                 playersSection.appendChild(playerCard);
-                
-                // Agregar evento para voltear carta
-                const cardElement = playerCard.querySelector('.card');
-                cardElement.addEventListener('click', () => flipCard(player.id));
             });
         }
 
-        // Voltear carta de un jugador
         function flipCard(playerId) {
             if (!gameStarted) return;
-            
-            const playerIndex = players.findIndex(p => p.id === playerId);
-            
-            // Solo permitir voltear la carta del jugador en turno
-            if (playerIndex !== currentTurn) {
-                alert('No es tu turno');
-                return;
-            }
-            
+
+            const playerIndex = players.findIndex(player => player.id === playerId);
+            const player = players[playerIndex];
+            if (playerIndex !== currentTurn || player.isLocked || player.cardFlipped) return;
+
             const playerCard = document.getElementById(`player-${playerId}`);
             const cardElement = playerCard.querySelector('.card');
             const wordElement = playerCard.querySelector('.player-word');
-            
-            // Voltear carta
+
             cardElement.classList.add('flipped');
-            
-            // Si es el impostor, mostrar mensaje especial
-            if (players[playerIndex].isImpostor && !players[playerIndex].impostorMessageShown) {
-                wordElement.innerHTML = `${players[playerIndex].word}<div class="impostor-message">¡Eres el impostor!</div>`;
-                players[playerIndex].impostorMessageShown = true;
-            } else {
-                wordElement.textContent = players[playerIndex].word;
+            cardElement.disabled = true;
+            cardElement.setAttribute('aria-label', `Palabra del jugador ${player.id}: ${player.word}`);
+            wordElement.textContent = player.word;
+
+            if (player.isImpostor) {
+                const message = document.createElement('div');
+                message.className = 'impostor-message';
+                message.textContent = '¡Eres el impostor!';
+                wordElement.appendChild(message);
+                player.impostorMessageShown = true;
             }
-            
-            players[playerIndex].cardFlipped = true;
+
+            player.cardFlipped = true;
         }
 
-        // Siguiente turno
         nextTurnButton.addEventListener('click', nextTurn);
 
         function nextTurn() {
-            if (!gameStarted) return;
-            
-            // Ocultar todas las cartas al cambiar de turno
-            document.querySelectorAll('.card').forEach(card => {
-                card.classList.remove('flipped');
-            });
-            
-            document.querySelectorAll('.player-word').forEach(wordElement => {
-                wordElement.textContent = 'Palabra oculta';
-                wordElement.innerHTML = 'Palabra oculta'; // Limpiar también el HTML
-            });
-            
-            // Reiniciar estado de cartas volteadas
-            players.forEach(player => {
-                player.cardFlipped = false;
-            });
-            
-            // Avanzar al siguiente jugador
-            currentTurn = (currentTurn + 1) % players.length;
+            if (!gameStarted || nextTurnButton.disabled) return;
+
+            const currentPlayer = players[currentTurn];
+            currentPlayer.isLocked = true;
+
+            const currentCard = document.querySelector(`#player-${currentPlayer.id} .card`);
+            currentCard.classList.remove('flipped');
+            currentCard.classList.add('locked');
+            currentCard.disabled = true;
+            currentCard.setAttribute('aria-label', `Carta bloqueada del jugador ${currentPlayer.id}`);
+
+            const currentWord = document.querySelector(`#player-${currentPlayer.id} .player-word`);
+            currentWord.textContent = 'Turno completado';
+
+            if (players.every(player => player.isLocked)) {
+                updateTurnIndicator();
+                return;
+            }
+
+            for (let offset = 1; offset <= players.length; offset++) {
+                const nextIndex = (currentTurn + offset) % players.length;
+                if (!players[nextIndex].isLocked) {
+                    currentTurn = nextIndex;
+                    break;
+                }
+            }
+
             updateTurnIndicator();
         }
 
-        // Actualizar indicador de turno
         function updateTurnIndicator() {
-            // Remover indicador de todos los jugadores
             document.querySelectorAll('.player-card').forEach(card => {
                 card.classList.remove('current-turn');
             });
-            
-            // Agregar indicador al jugador actual
-            const currentPlayerCard = document.getElementById(`player-${players[currentTurn].id}`);
+
+            if (players.every(player => player.isLocked)) {
+                turnLabel.textContent = '¡Todos listos! Es hora de debatir.';
+                currentPlayerNumber.classList.add('hidden');
+                nextTurnButton.textContent = 'Todos listos';
+                nextTurnButton.disabled = true;
+                return;
+            }
+
+            const currentPlayer = players[currentTurn];
+            const currentPlayerCard = document.getElementById(`player-${currentPlayer.id}`);
             if (currentPlayerCard) {
                 currentPlayerCard.classList.add('current-turn');
+                currentPlayerCard.querySelector('.card').disabled = false;
             }
-            
-            // Actualizar texto del indicador de turno
-            currentPlayerNumber.textContent = players[currentTurn].id;
+
+            turnLabel.textContent = 'Turno del jugador ';
+            currentPlayerNumber.textContent = currentPlayer.id;
+            currentPlayerNumber.classList.remove('hidden');
+            nextTurnButton.textContent = 'Siguiente turno';
+            nextTurnButton.disabled = false;
         }
 
-        // Terminar juego
-        endGameButton.addEventListener('click', endGame);
+        endGameButton.addEventListener('click', () => endGame());
 
-        function endGame() {
+        function endGame(timedOut = false) {
+            if (!players.length) return;
+
             gameStarted = false;
             clearInterval(timerInterval);
-            
-            // Revelar todas las cartas
-            document.querySelectorAll('.card').forEach(card => {
+            timerInterval = null;
+            startTimerButton.textContent = 'Iniciar cronómetro';
+
+            players.forEach(player => {
+                const card = document.querySelector(`#player-${player.id} .card`);
+                card.classList.remove('locked');
                 card.classList.add('flipped');
-            });
-            
-            // Mostrar todas las palabras
-            document.querySelectorAll('.player-word').forEach((wordElement, index) => {
-                if (players[index].isImpostor) {
-                    wordElement.innerHTML = `${players[index].word}<div class="impostor-message">¡Era el impostor!</div>`;
-                } else {
-                    wordElement.textContent = players[index].word;
+                card.disabled = true;
+                card.setAttribute('aria-label', `Palabra revelada del jugador ${player.id}: ${player.word}`);
+
+                const wordElement = document.querySelector(`#player-${player.id} .player-word`);
+                wordElement.textContent = player.word;
+                if (player.isImpostor) {
+                    const message = document.createElement('div');
+                    message.className = 'impostor-message';
+                    message.textContent = '¡Era el impostor!';
+                    wordElement.appendChild(message);
                 }
             });
-            
-            // Mostrar quién era el impostor
-            const impostor = players.find(p => p.isImpostor);
-            alert(`¡Juego terminado! El impostor era el Jugador ${impostor.id}`);
-            
-            // Mostrar botón para reiniciar
+
+            const impostor = players.find(player => player.isImpostor);
+            alert(`${timedOut ? '¡Tiempo agotado! ' : ''}El impostor era el jugador ${impostor.id}.`);
+
             document.querySelector('.setup-section').classList.remove('hidden');
             timerSection.classList.add('hidden');
             floatingControls.classList.add('hidden');
             turnIndicator.classList.add('hidden');
         }
 
-        // Control del cronómetro
-        startTimerButton.addEventListener('click', startTimer);
+        startTimerButton.addEventListener('click', toggleTimer);
         resetTimerButton.addEventListener('click', resetTimer);
 
-        function startTimer() {
+        function toggleTimer() {
             if (timerInterval) {
+                timeLeft = Math.max(0, Math.ceil((timerEndsAt - Date.now()) / 1000));
                 clearInterval(timerInterval);
-            }
-            
-            timerInterval = setInterval(() => {
-                timeLeft--;
+                timerInterval = null;
+                startTimerButton.textContent = 'Continuar cronómetro';
                 updateTimerDisplay();
-                
-                if (timeLeft <= 0) {
+                return;
+            }
+
+            if (timeLeft <= 0) return;
+
+            timerEndsAt = Date.now() + timeLeft * 1000;
+            startTimerButton.textContent = 'Pausar cronómetro';
+            timerInterval = setInterval(() => {
+                timeLeft = Math.max(0, Math.ceil((timerEndsAt - Date.now()) / 1000));
+                updateTimerDisplay();
+
+                if (timeLeft === 0) {
                     clearInterval(timerInterval);
-                    alert('¡Tiempo agotado!');
-                    endGame();
+                    timerInterval = null;
+                    startTimerButton.disabled = true;
+                    endGame(true);
                 }
-            }, 1000);
+            }, 200);
         }
 
         function resetTimer() {
             clearInterval(timerInterval);
-            timeLeft = 180;
+            timerInterval = null;
+            timeLeft = Number(timerDurationInput.value) * 60;
+            startTimerButton.disabled = false;
+            startTimerButton.textContent = 'Iniciar cronómetro';
             updateTimerDisplay();
         }
 
         function updateTimerDisplay() {
             const minutes = Math.floor(timeLeft / 60);
             const seconds = timeLeft % 60;
-            timerDisplay.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            timerDisplay.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+            timerDisplay.classList.toggle('is-low', timeLeft > 0 && timeLeft <= 10);
         }
 
-        // Inicializar el cronómetro
         updateTimerDisplay();
     </script>
 </body>
