@@ -741,7 +741,7 @@
                 </label>
                 <button id="startGame">Comenzar Juego</button>
             </div>
-            <div class="history-controls">
+            <div class="history-controls hidden" id="historyControls">
                 <button id="resetWordHistory" type="button">Reiniciar historial</button>
             </div>
         </section>
@@ -1326,6 +1326,7 @@
         const nextTurnButton = document.getElementById('nextTurn');
         const endGameButton = document.getElementById('endGame');
         const resetWordHistoryButton = document.getElementById('resetWordHistory');
+        const historyControls = document.getElementById('historyControls');
         const turnIndicator = document.getElementById('turnIndicator');
         const turnLabel = document.getElementById('turnLabel');
         const currentPlayerNumber = document.getElementById('currentPlayerNumber');
@@ -1347,6 +1348,7 @@
         const remoteRole = document.getElementById('remoteRole');
         const leaveRemoteGameButton = document.getElementById('leaveRemoteGame');
         const wordPairHistoryStorageKey = 'atrapa-impostor.used-word-pairs.v1';
+        const impostorPositionHistoryStorageKey = 'atrapa-impostor.impostor-position-history.v1';
 
         startGameButton.addEventListener('click', startGame);
         resetWordHistoryButton.addEventListener('click', resetWordHistory);
@@ -1356,6 +1358,11 @@
         joinCodeInput.addEventListener('input', () => {
             joinCodeInput.value = joinCodeInput.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
         });
+
+        const initialUsedWordPairKeys = loadUsedWordPairKeys();
+        if (initialUsedWordPairKeys) {
+            updateHistoryResetVisibility(initialUsedWordPairKeys.size);
+        }
 
         function getWordPairKey(pair) {
             const normalWord = pair.normal.normalize('NFC').trim().toLocaleLowerCase('es');
@@ -1386,6 +1393,7 @@
         function saveUsedWordPairKeys(usedKeys) {
             try {
                 localStorage.setItem(wordPairHistoryStorageKey, JSON.stringify([...usedKeys]));
+                updateHistoryResetVisibility(usedKeys.size);
                 return true;
             } catch (error) {
                 console.error('No se pudo guardar el historial local de palabras.', error);
@@ -1395,17 +1403,89 @@
             }
         }
 
+        function updateHistoryResetVisibility(usedPairCount) {
+            historyControls.classList.toggle('hidden', usedPairCount < wordPairs.length);
+        }
+
         function resetWordHistory() {
             if (!window.confirm('¿Borrar el historial? Los pares podrán volver a salir.')) return;
 
             try {
                 localStorage.removeItem(wordPairHistoryStorageKey);
                 wordHistoryStatus.textContent = 'Historial reiniciado. Los 500 pares vuelven a estar disponibles.';
+                updateHistoryResetVisibility(0);
             } catch (error) {
                 console.error('No se pudo borrar el historial local de palabras.', error);
                 wordHistoryStatus.textContent = 'No se pudo borrar el historial local.';
                 alert('No se pudo borrar el historial guardado en este navegador.');
             }
+        }
+
+        function loadImpostorPositionHistory(playerCount, impostorCount) {
+            const configurationKey = `${playerCount}:${impostorCount}`;
+
+            try {
+                const storedHistory = localStorage.getItem(impostorPositionHistoryStorageKey);
+                if (storedHistory === null) return { configurationKey, counts: Array(playerCount).fill(0) };
+
+                const parsedHistory = JSON.parse(storedHistory);
+                if (!parsedHistory || typeof parsedHistory !== 'object' || Array.isArray(parsedHistory)) {
+                    throw new TypeError('El historial de posiciones no tiene el formato esperado.');
+                }
+
+                const storedCounts = parsedHistory[configurationKey];
+                if (storedCounts === undefined) return { configurationKey, counts: Array(playerCount).fill(0) };
+                if (!Array.isArray(storedCounts)
+                    || storedCounts.length !== playerCount
+                    || storedCounts.some(count => !Number.isInteger(count) || count < 0)) {
+                    throw new TypeError('Los conteos de posiciones no tienen el formato esperado.');
+                }
+
+                return { configurationKey, counts: storedCounts };
+            } catch (error) {
+                console.error('No se pudo leer el historial de posiciones de impostores.', error);
+                return { configurationKey, counts: Array(playerCount).fill(0) };
+            }
+        }
+
+        function saveImpostorPositionHistory(configurationKey, counts) {
+            try {
+                let history = {};
+                const storedHistory = localStorage.getItem(impostorPositionHistoryStorageKey);
+                if (storedHistory !== null) {
+                    const parsedHistory = JSON.parse(storedHistory);
+                    if (parsedHistory && typeof parsedHistory === 'object' && !Array.isArray(parsedHistory)) {
+                        history = parsedHistory;
+                    }
+                }
+
+                history[configurationKey] = counts;
+                localStorage.setItem(impostorPositionHistoryStorageKey, JSON.stringify(history));
+            } catch (error) {
+                console.error('No se pudo guardar el historial de posiciones de impostores.', error);
+            }
+        }
+
+        function selectImpostorIndexes(playerCount, impostorCount) {
+            const positionHistory = loadImpostorPositionHistory(playerCount, impostorCount);
+            const candidates = Array.from({ length: playerCount }, (_, index) => index);
+
+            for (let index = candidates.length - 1; index > 0; index -= 1) {
+                const randomIndex = Math.floor(Math.random() * (index + 1));
+                [candidates[index], candidates[randomIndex]] = [candidates[randomIndex], candidates[index]];
+            }
+
+            candidates.sort((firstIndex, secondIndex) =>
+                positionHistory.counts[firstIndex] - positionHistory.counts[secondIndex]
+            );
+
+            const selectedIndexes = candidates.slice(0, impostorCount);
+            selectedIndexes.forEach(index => {
+                positionHistory.counts[index] += 1;
+            });
+            saveImpostorPositionHistory(positionHistory.configurationKey, positionHistory.counts);
+
+            return selectedIndexes;
         }
 
         function startGame() {
@@ -1484,10 +1564,7 @@
                 impostorMessageShown: false
             }));
 
-            const impostorIndexes = new Set();
-            while (impostorIndexes.size < impostorCount) {
-                impostorIndexes.add(Math.floor(Math.random() * playerCount));
-            }
+            const impostorIndexes = selectImpostorIndexes(playerCount, impostorCount);
             impostorIndexes.forEach(index => {
                 players[index].isImpostor = true;
             });
