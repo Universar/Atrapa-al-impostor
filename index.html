@@ -752,7 +752,7 @@
             <div class="input-group">
                 <label class="field" for="joinCode">
                     <span>Código del turno</span>
-                    <input type="text" id="joinCode" maxlength="40" autocomplete="off" spellcheck="false">
+                    <input type="text" id="joinCode" maxlength="6" autocomplete="off" spellcheck="false">
                 </label>
                 <button id="joinGame" type="button">Ver tarjeta del turno</button>
             </div>
@@ -1311,7 +1311,6 @@
         let selectedWordPair = null;
         let selectedWordPairIndex = -1;
         let gameId = '';
-        let gameIdBytes = null;
         let turnSharingMode = null;
 
         const playerCountInput = document.getElementById('playerCount');
@@ -1354,6 +1353,9 @@
         joinGameButton.addEventListener('click', joinGame);
         shareCodeButton.addEventListener('click', shareGameCode);
         leaveRemoteGameButton.addEventListener('click', leaveRemoteGame);
+        joinCodeInput.addEventListener('input', () => {
+            joinCodeInput.value = joinCodeInput.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+        });
 
         function getWordPairKey(pair) {
             const normalWord = pair.normal.normalize('NFC').trim().toLocaleLowerCase('es');
@@ -1439,20 +1441,18 @@
                 return;
             }
 
-            try {
-                gameIdBytes = createRandomBytes(8);
-            } catch (error) {
-                console.error('No se pudo crear un identificador aleatorio para la partida.', error);
-                alert('Este navegador no permite crear un código aleatorio seguro para la partida.');
-                return;
-            }
-
             selectedWordPair = availableWordPairs[Math.floor(Math.random() * availableWordPairs.length)];
             selectedWordPairIndex = wordPairs.indexOf(selectedWordPair);
             usedWordPairKeys.add(getWordPairKey(selectedWordPair));
             if (!saveUsedWordPairKeys(usedWordPairKeys)) return;
             wordHistoryStatus.textContent = `Pares usados en este navegador: ${usedWordPairKeys.size}/${wordPairs.length}.`;
-            gameId = bytesToHex(gameIdBytes);
+            try {
+                gameId = createShortGameId();
+            } catch (error) {
+                console.error('No se pudo crear un código aleatorio para la partida.', error);
+                alert('Este navegador no permite crear un código aleatorio seguro para la partida.');
+                return;
+            }
             turnSharingMode = null;
 
             clearInterval(timerInterval);
@@ -1510,57 +1510,51 @@
             return window.crypto.getRandomValues(new Uint8Array(length));
         }
 
-        function bytesToHex(bytes) {
-            return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('').toUpperCase();
+        function createShortGameId() {
+            const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+            const randomBytes = createRandomBytes(6);
+            const codeLetters = Array.from(randomBytes.slice(0, 3), byte => letters[byte % letters.length]);
+            const codeNumbers = Array.from(randomBytes.slice(3), byte => byte % 10);
+            return `${codeLetters.join('')}${codeNumbers.join('')}`;
         }
 
         function encodeGameCode() {
             const player = players[currentTurn];
-            const bytes = new Uint8Array(22);
-            bytes[0] = 1;
-            bytes.set(gameIdBytes, 1);
-            bytes.set(createRandomBytes(8), 9);
-            bytes[17] = (selectedWordPairIndex >> 8) & 0xff;
-            bytes[18] = selectedWordPairIndex & 0xff;
-            bytes[19] = players.length;
-            bytes[20] = player.id;
-            bytes[21] = player.isImpostor ? 1 : 0;
+            if (selectedWordPairIndex > 26 * 26 * 26 - 1) {
+                throw new TypeError('No se pudo generar un código corto válido.');
+            }
 
-            let binary = '';
-            bytes.forEach(byte => binary += String.fromCharCode(byte));
-            return `IMP2-${btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '')}`;
+            let pairValue = selectedWordPairIndex;
+            let letters = '';
+            for (let index = 0; index < 3; index++) {
+                const place = 26 ** (2 - index);
+                letters += 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[Math.floor(pairValue / place) % 26];
+            }
+
+            const numbers = `${players.length - 3}${player.id - 1}${player.isImpostor ? 1 : 0}`;
+            return `${letters}${numbers}`;
         }
 
         function decodeGameCode(code) {
-            const normalizedCode = code.trim();
-            if (!normalizedCode.startsWith('IMP2-')) {
+            const normalizedCode = code.trim().toUpperCase();
+            if (!/^[A-Z]{3}[0-9]{3}$/.test(normalizedCode)) {
                 throw new TypeError('El código del turno no tiene un formato válido.');
             }
 
-            const encodedPayload = normalizedCode.slice(5).replace(/-/g, '+').replace(/_/g, '/');
-            if (encodedPayload.length !== 30) {
-                throw new TypeError('El código está incompleto o no corresponde a un turno válido.');
-            }
-
-            const paddedPayload = encodedPayload.padEnd(32, '=');
-            const binary = atob(paddedPayload);
-            const bytes = Uint8Array.from(binary, character => character.charCodeAt(0));
-            if (bytes.length !== 22 || bytes[0] !== 1) {
-                throw new TypeError('El código del turno no es válido.');
-            }
-
-            const gameIdFromCode = bytesToHex(bytes.slice(1, 9));
-            const pairIndex = (bytes[17] << 8) | bytes[18];
-            const playerCount = bytes[19];
-            const playerNumber = bytes[20];
-            const isImpostor = bytes[21] === 1;
+            const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+            const pairIndex = letters.indexOf(normalizedCode[0]) * 26 * 26
+                + letters.indexOf(normalizedCode[1]) * 26
+                + letters.indexOf(normalizedCode[2]);
+            const playerCount = Number(normalizedCode[3]) + 3;
+            const playerNumber = Number(normalizedCode[4]) + 1;
+            const isImpostor = normalizedCode[5] === '1';
             if (pairIndex >= wordPairs.length || playerCount < 3 || playerCount > 10
-                || playerNumber < 1 || playerNumber > playerCount || bytes[21] > 1) {
+                || playerNumber < 1 || playerNumber > playerCount
+                || !['0', '1'].includes(normalizedCode[5])) {
                 throw new TypeError('El código no contiene una tarjeta válida.');
             }
 
             return {
-                id: gameIdFromCode,
                 pair: wordPairs[pairIndex],
                 playerCount,
                 playerNumber,
@@ -1583,7 +1577,7 @@
             try {
                 const payload = decodeGameCode(joinCodeInput.value);
                 remotePlayerLabel.textContent = `Jugador ${payload.playerNumber}`;
-                remoteGameInfo.textContent = `Juego ${payload.id} · Turno del jugador ${payload.playerNumber} de ${payload.playerCount}`;
+                remoteGameInfo.textContent = `Tarjeta compartida · Jugador ${payload.playerNumber} de ${payload.playerCount}`;
                 remoteWord.textContent = payload.isImpostor ? payload.pair.impostor : payload.pair.normal;
                 remoteRole.textContent = payload.isImpostor
                     ? '¡Eres impostor!'
