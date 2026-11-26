@@ -583,6 +583,59 @@
             display: none;
         }
 
+        .share-panel,
+        .join-panel,
+        .remote-card {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 10px;
+            padding: 18px;
+            margin: 0 0 24px;
+        }
+
+        .share-panel,
+        .join-panel {
+            text-align: center;
+        }
+
+        .share-panel p,
+        .join-panel p,
+        .remote-card p {
+            margin-bottom: 12px;
+        }
+
+        .share-panel .field,
+        .join-panel .field {
+            text-align: left;
+        }
+
+        .share-panel textarea {
+            width: 100%;
+            min-height: 76px;
+            padding: 10px;
+            border: 0;
+            border-radius: 5px;
+            font: 0.9rem monospace;
+            resize: vertical;
+        }
+
+        .remote-card {
+            text-align: center;
+            max-width: 520px;
+            margin: 0 auto 24px;
+        }
+
+        .remote-word {
+            font-size: 2rem;
+            font-weight: bold;
+            margin: 18px 0;
+        }
+
+        .remote-role {
+            font-size: 1.2rem;
+            color: var(--cyan);
+        }
+
         @keyframes rise-in {
             from { opacity: 0; transform: translateY(12px); }
             to { opacity: 1; transform: translateY(0); }
@@ -678,6 +731,10 @@
                     <span>Número de jugadores</span>
                     <input type="number" id="playerCount" min="3" max="10" step="1" value="4">
                 </label>
+                <label class="field" for="impostorCount">
+                    <span>Número de impostores</span>
+                    <input type="number" id="impostorCount" min="1" max="9" step="1" value="1">
+                </label>
                 <label class="field" for="timerDuration">
                     <span>Duración (minutos)</span>
                     <input type="number" id="timerDuration" min="1" max="60" step="1" value="3">
@@ -687,6 +744,41 @@
             <div class="history-controls">
                 <button id="resetWordHistory" type="button">Reiniciar historial</button>
             </div>
+        </section>
+
+        <section class="join-panel" id="joinPanel">
+            <h2>Unirse desde otra instancia</h2>
+            <p>Introduce el código compartido y el número de jugador para consultar tu palabra y rol.</p>
+            <div class="input-group">
+                <label class="field" for="joinCode">
+                    <span>Código del juego</span>
+                    <input type="text" id="joinCode" autocomplete="off" spellcheck="false">
+                </label>
+                <label class="field" for="joinPlayerNumber">
+                    <span>Tu número de jugador</span>
+                    <input type="number" id="joinPlayerNumber" min="1" max="10" step="1" value="1">
+                </label>
+                <button id="joinGame" type="button">Ver mi tarjeta</button>
+            </div>
+            <p id="joinStatus" role="status" aria-live="polite"></p>
+        </section>
+
+        <section class="share-panel hidden" id="sharePanel">
+            <p id="hostGameInfo" aria-live="polite"></p>
+            <p id="shareStatus" role="status" aria-live="polite">Puedes revelar cartas aquí o compartir un código para las otras instancias.</p>
+            <button id="shareCode" type="button">Compartir código</button>
+            <label class="field hidden" id="gameCodeField" for="gameCode">
+                <span>Código del juego (cópialo y envíalo a los jugadores)</span>
+                <textarea id="gameCode" readonly rows="3"></textarea>
+            </label>
+        </section>
+
+        <section class="remote-card hidden" id="remoteCard" aria-live="polite">
+            <h2 id="remotePlayerLabel"></h2>
+            <p id="remoteGameInfo"></p>
+            <p class="remote-word" id="remoteWord"></p>
+            <p class="remote-role" id="remoteRole"></p>
+            <button id="leaveRemoteGame" type="button">Volver al inicio</button>
         </section>
 
         <div class="turn-indicator hidden" id="turnIndicator" aria-live="polite">
@@ -1220,8 +1312,12 @@
         let timerEndsAt = 0;
         let timeLeft = 180;
         let gameStarted = false;
+        let selectedWordPair = null;
+        let gameId = '';
+        let sharingMode = null;
 
         const playerCountInput = document.getElementById('playerCount');
+        const impostorCountInput = document.getElementById('impostorCount');
         const timerDurationInput = document.getElementById('timerDuration');
         const startGameButton = document.getElementById('startGame');
         const timerSection = document.getElementById('timerSection');
@@ -1237,10 +1333,30 @@
         const turnLabel = document.getElementById('turnLabel');
         const currentPlayerNumber = document.getElementById('currentPlayerNumber');
         const wordHistoryStatus = document.getElementById('wordHistoryStatus');
+        const joinPanel = document.getElementById('joinPanel');
+        const joinCodeInput = document.getElementById('joinCode');
+        const joinPlayerNumberInput = document.getElementById('joinPlayerNumber');
+        const joinGameButton = document.getElementById('joinGame');
+        const joinStatus = document.getElementById('joinStatus');
+        const sharePanel = document.getElementById('sharePanel');
+        const shareCodeButton = document.getElementById('shareCode');
+        const shareStatus = document.getElementById('shareStatus');
+        const hostGameInfo = document.getElementById('hostGameInfo');
+        const gameCodeField = document.getElementById('gameCodeField');
+        const gameCodeInput = document.getElementById('gameCode');
+        const remoteCard = document.getElementById('remoteCard');
+        const remotePlayerLabel = document.getElementById('remotePlayerLabel');
+        const remoteGameInfo = document.getElementById('remoteGameInfo');
+        const remoteWord = document.getElementById('remoteWord');
+        const remoteRole = document.getElementById('remoteRole');
+        const leaveRemoteGameButton = document.getElementById('leaveRemoteGame');
         const wordPairHistoryStorageKey = 'atrapa-impostor.used-word-pairs.v1';
 
         startGameButton.addEventListener('click', startGame);
         resetWordHistoryButton.addEventListener('click', resetWordHistory);
+        joinGameButton.addEventListener('click', joinGame);
+        shareCodeButton.addEventListener('click', shareGameCode);
+        leaveRemoteGameButton.addEventListener('click', leaveRemoteGame);
 
         function getWordPairKey(pair) {
             const normalWord = pair.normal.normalize('NFC').trim().toLocaleLowerCase('es');
@@ -1295,11 +1411,18 @@
 
         function startGame() {
             const playerCount = Number(playerCountInput.value);
+            const impostorCount = Number(impostorCountInput.value);
             const durationMinutes = Number(timerDurationInput.value);
 
             if (!Number.isInteger(playerCount) || playerCount < 3 || playerCount > 10) {
                 alert('Elige entre 3 y 10 jugadores.');
                 playerCountInput.focus();
+                return;
+            }
+
+            if (!Number.isInteger(impostorCount) || impostorCount < 1 || impostorCount >= playerCount) {
+                alert('El número de impostores debe ser como mínimo 1 y menor que el número de jugadores.');
+                impostorCountInput.focus();
                 return;
             }
 
@@ -1319,10 +1442,12 @@
                 return;
             }
 
-            const selectedWordPair = availableWordPairs[Math.floor(Math.random() * availableWordPairs.length)];
+            selectedWordPair = availableWordPairs[Math.floor(Math.random() * availableWordPairs.length)];
             usedWordPairKeys.add(getWordPairKey(selectedWordPair));
             if (!saveUsedWordPairKeys(usedWordPairKeys)) return;
             wordHistoryStatus.textContent = `Pares usados en este navegador: ${usedWordPairKeys.size}/${wordPairs.length}.`;
+            gameId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`.toUpperCase();
+            sharingMode = null;
 
             clearInterval(timerInterval);
             timerInterval = null;
@@ -1332,9 +1457,17 @@
             startTimerButton.disabled = false;
 
             document.querySelector('.setup-section').classList.add('hidden');
+            joinPanel.classList.add('hidden');
+            sharePanel.classList.remove('hidden');
+            gameCodeField.classList.add('hidden');
+            gameCodeInput.value = '';
+            playersSection.classList.remove('hidden');
+            shareCodeButton.disabled = false;
+            shareStatus.textContent = 'Puedes revelar cartas aquí o compartir un código para las otras instancias.';
             timerSection.classList.remove('hidden');
             floatingControls.classList.remove('hidden');
             turnIndicator.classList.remove('hidden');
+            hostGameInfo.textContent = `Juego ${gameId} · ${playerCount} jugadores · ${impostorCount} impostor${impostorCount === 1 ? '' : 'es'}.`;
 
             players = Array.from({ length: playerCount }, (_, index) => ({
                 id: index + 1,
@@ -1345,8 +1478,13 @@
                 impostorMessageShown: false
             }));
 
-            const impostorIndex = Math.floor(Math.random() * playerCount);
-            players[impostorIndex].isImpostor = true;
+            const impostorIndexes = new Set();
+            while (impostorIndexes.size < impostorCount) {
+                impostorIndexes.add(Math.floor(Math.random() * playerCount));
+            }
+            impostorIndexes.forEach(index => {
+                players[index].isImpostor = true;
+            });
 
             players.forEach(player => {
                 player.word = player.isImpostor ? selectedWordPair.impostor : selectedWordPair.normal;
@@ -1356,6 +1494,115 @@
             gameStarted = true;
             renderPlayers();
             updateTurnIndicator();
+        }
+
+        function encodeGameCode(payload) {
+            const bytes = new TextEncoder().encode(JSON.stringify(payload));
+            let binary = '';
+            bytes.forEach(byte => {
+                binary += String.fromCharCode(byte);
+            });
+            return `IMP2-${btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '')}`;
+        }
+
+        function decodeGameCode(code) {
+            const normalizedCode = code.trim();
+            if (!normalizedCode.startsWith('IMP2-')) {
+                throw new TypeError('El código no tiene un formato válido.');
+            }
+
+            const encodedPayload = normalizedCode.slice(5).replace(/-/g, '+').replace(/_/g, '/');
+            if (!encodedPayload || encodedPayload.length > 4096) {
+                throw new TypeError('El código está vacío o supera el tamaño permitido.');
+            }
+
+            const paddedPayload = encodedPayload.padEnd(Math.ceil(encodedPayload.length / 4) * 4, '=');
+            const binary = atob(paddedPayload);
+            const bytes = Uint8Array.from(binary, character => character.charCodeAt(0));
+            const payload = JSON.parse(new TextDecoder().decode(bytes));
+            const validImpostors = payload && Array.isArray(payload.impostors)
+                && payload.impostors.every(id => Number.isInteger(id) && id >= 1 && id <= payload.count)
+                && new Set(payload.impostors).size === payload.impostors.length;
+
+            if (!payload || payload.v !== 1 || typeof payload.id !== 'string' || !payload.id
+                || !Number.isInteger(payload.count) || payload.count < 3 || payload.count > 10
+                || !payload.pair || typeof payload.pair.normal !== 'string' || !payload.pair.normal
+                || typeof payload.pair.impostor !== 'string' || !payload.pair.impostor
+                || !validImpostors || payload.impostors.length < 1 || payload.impostors.length >= payload.count
+                || !Number.isInteger(payload.turn) || payload.turn < 1 || payload.turn > payload.count
+                || typeof payload.complete !== 'boolean') {
+                throw new TypeError('El código no contiene una partida válida.');
+            }
+
+            return payload;
+        }
+
+        function getGameCodePayload() {
+            return {
+                v: 1,
+                id: gameId,
+                count: players.length,
+                pair: selectedWordPair,
+                impostors: players.filter(player => player.isImpostor).map(player => player.id),
+                turn: currentTurn + 1,
+                complete: players.every(player => player.isLocked)
+            };
+        }
+
+        function shareGameCode() {
+            if (!gameStarted || sharingMode === 'cards') return;
+
+            sharingMode = 'code';
+            playersSection.classList.add('hidden');
+            gameCodeField.classList.remove('hidden');
+            shareCodeButton.disabled = true;
+            shareStatus.textContent = 'Las cartas de esta instancia están bloqueadas. El código se actualiza al avanzar el turno; vuelve a compartirlo para transmitir el turno más reciente.';
+            refreshSharedCode();
+        }
+
+        function refreshSharedCode() {
+            if (sharingMode === 'code') {
+                gameCodeInput.value = encodeGameCode(getGameCodePayload());
+            }
+        }
+
+        function joinGame() {
+            const playerNumber = Number(joinPlayerNumberInput.value);
+            if (!Number.isInteger(playerNumber) || playerNumber < 1 || playerNumber > 10) {
+                joinStatus.textContent = 'Introduce un número de jugador válido.';
+                joinPlayerNumberInput.focus();
+                return;
+            }
+
+            try {
+                const payload = decodeGameCode(joinCodeInput.value);
+                if (playerNumber > payload.count) {
+                    joinStatus.textContent = `Esta partida tiene ${payload.count} jugadores. Elige un número entre 1 y ${payload.count}.`;
+                    joinPlayerNumberInput.focus();
+                    return;
+                }
+
+                remotePlayerLabel.textContent = `Jugador ${playerNumber}`;
+                remoteGameInfo.textContent = `Juego ${payload.id} · Turno del jugador ${payload.turn}${payload.complete ? ' · Partida lista para debatir' : ''}`;
+                remoteWord.textContent = payload.impostors.includes(playerNumber)
+                    ? payload.pair.impostor
+                    : payload.pair.normal;
+                remoteRole.textContent = payload.impostors.includes(playerNumber)
+                    ? '¡Eres impostor!'
+                    : 'Eres jugador normal';
+                document.querySelector('.setup-section').classList.add('hidden');
+                joinPanel.classList.add('hidden');
+                remoteCard.classList.remove('hidden');
+                joinStatus.textContent = '';
+            } catch (error) {
+                joinStatus.textContent = error instanceof Error ? error.message : 'No se pudo leer el código.';
+            }
+        }
+
+        function leaveRemoteGame() {
+            remoteCard.classList.add('hidden');
+            document.querySelector('.setup-section').classList.remove('hidden');
+            joinPanel.classList.remove('hidden');
         }
 
         function renderPlayers() {
@@ -1400,10 +1647,17 @@
 
         function flipCard(playerId) {
             if (!gameStarted) return;
+            if (sharingMode === 'code') return;
 
             const playerIndex = players.findIndex(player => player.id === playerId);
             const player = players[playerIndex];
             if (playerIndex !== currentTurn || player.isLocked || player.cardFlipped) return;
+            if (sharingMode !== 'cards') {
+                sharingMode = 'cards';
+                shareCodeButton.disabled = true;
+                gameCodeField.classList.add('hidden');
+                shareStatus.textContent = 'Se revelaron cartas en esta instancia; compartir el código está bloqueado para esta partida.';
+            }
 
             const playerCard = document.getElementById(`player-${playerId}`);
             const cardElement = playerCard.querySelector('.card');
@@ -1443,6 +1697,7 @@
             currentWord.textContent = 'Turno completado';
 
             if (players.every(player => player.isLocked)) {
+                refreshSharedCode();
                 updateTurnIndicator();
                 return;
             }
@@ -1455,6 +1710,7 @@
                 }
             }
 
+            refreshSharedCode();
             updateTurnIndicator();
         }
 
@@ -1468,6 +1724,7 @@
                 currentPlayerNumber.classList.add('hidden');
                 nextTurnButton.textContent = 'Todos listos';
                 nextTurnButton.disabled = true;
+                hostGameInfo.textContent = `Juego ${gameId} · Turnos completados.`;
                 return;
             }
 
@@ -1483,6 +1740,7 @@
             currentPlayerNumber.classList.remove('hidden');
             nextTurnButton.textContent = 'Siguiente turno';
             nextTurnButton.disabled = false;
+            hostGameInfo.textContent = `Juego ${gameId} · Turno del jugador ${currentPlayer.id}.`;
         }
 
         endGameButton.addEventListener('click', () => endGame());
@@ -1495,30 +1753,37 @@
             timerInterval = null;
             startTimerButton.textContent = 'Iniciar cronómetro';
 
-            players.forEach(player => {
-                const card = document.querySelector(`#player-${player.id} .card`);
-                card.classList.remove('locked');
-                card.classList.add('flipped');
-                card.disabled = true;
-                card.setAttribute('aria-label', `Palabra revelada del jugador ${player.id}: ${player.word}`);
+            if (sharingMode === 'code') {
+                playersSection.classList.add('hidden');
+                alert(`${timedOut ? '¡Tiempo agotado! ' : ''}La partida terminó.`);
+            } else {
+                players.forEach(player => {
+                    const card = document.querySelector(`#player-${player.id} .card`);
+                    card.classList.remove('locked');
+                    card.classList.add('flipped');
+                    card.disabled = true;
+                    card.setAttribute('aria-label', `Palabra revelada del jugador ${player.id}: ${player.word}`);
 
-                const wordElement = document.querySelector(`#player-${player.id} .player-word`);
-                wordElement.textContent = player.word;
-                if (player.isImpostor) {
-                    const message = document.createElement('div');
-                    message.className = 'impostor-message';
-                    message.textContent = '¡Era el impostor!';
-                    wordElement.appendChild(message);
-                }
-            });
+                    const wordElement = document.querySelector(`#player-${player.id} .player-word`);
+                    wordElement.textContent = player.word;
+                    if (player.isImpostor) {
+                        const message = document.createElement('div');
+                        message.className = 'impostor-message';
+                        message.textContent = '¡Era el impostor!';
+                        wordElement.appendChild(message);
+                    }
+                });
 
-            const impostor = players.find(player => player.isImpostor);
-            alert(`${timedOut ? '¡Tiempo agotado! ' : ''}El impostor era el jugador ${impostor.id}.`);
+                const impostors = players.filter(player => player.isImpostor).map(player => player.id);
+                alert(`${timedOut ? '¡Tiempo agotado! ' : ''}Los impostores eran los jugadores ${impostors.join(', ')}.`);
+            }
 
             document.querySelector('.setup-section').classList.remove('hidden');
+            joinPanel.classList.remove('hidden');
             timerSection.classList.add('hidden');
             floatingControls.classList.add('hidden');
             turnIndicator.classList.add('hidden');
+            sharePanel.classList.add('hidden');
         }
 
         startTimerButton.addEventListener('click', toggleTimer);
